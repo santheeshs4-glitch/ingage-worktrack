@@ -302,9 +302,10 @@ function applyPatch(u, P) {
       if (!ex) {
         if (!isAdmin && !(hr && HR_ROLES.includes(raw.role))) return deny('Only an admin can add people.');
         const un = String(raw.u || '').trim(); if (!raw.name || !un) return deny('Name and username are required.');
+        if (String(raw._pw || '').length < 6) return deny('Set a password for the new person (at least 6 characters).');
         if (s.E.some(e => String(e.u).toLowerCase() === un.toLowerCase())) return deny('That username is already taken.');
         const e = strip(raw); delete e.pv; e.id = id; e.u = un; e.role = ROLES.includes(raw.role) ? raw.role : 'Employee'; e.status = 'Active'; e.mgr = +raw.mgr || 0;
-        s.E.push(e); setPw(id, String(raw._pw || DEFPW[e.role]).slice(0, 100), true); ch = true; return;
+        s.E.push(e); setPw(id, String(raw._pw).slice(0, 100), true); ch = true; return;
       }
       const hrEdit = !isAdmin && !self && hr && HR_ROLES.includes(ex.role);
       if (!isAdmin && !self && !hrEdit) return deny("You can't edit this person.");

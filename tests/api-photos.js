@@ -40,9 +40,9 @@ async function login(u, p) {
     s = await a.state(); ok(s.E.find(e => e.id === c.id).pv === ec.pv && s.E.find(e => e.id === c.id).phone === '99999', 'editing a person does not drop their photo');
     console.log('HR adds and edits people (the HR screen offers this)');
     const nid = Date.now() % 1e9;
-    r = await h.sync({ E: { up: [{ id: nid, name: 'New Hire', u: 'newhire', role: 'Employee', mgr: s.E.find(e => e.u === 'abishek').id, dept: 'Development', desig: 'Trainee', email: '', phone: '' }], del: [] } });
+    r = await h.sync({ E: { up: [{ id: nid, _pw: 'Start123', name: 'New Hire', u: 'newhire', role: 'Employee', mgr: s.E.find(e => e.u === 'abishek').id, dept: 'Development', desig: 'Trainee', email: '', phone: '' }], del: [] } });
     ok(!r.msgs.length && r.state.E.some(e => e.id === nid), 'HR can add an employee');
-    r = await h.sync({ E: { up: [{ id: nid + 1, name: 'Boss', u: 'newboss', role: 'Manager', mgr: 1 }], del: [] } }); ok(r.msgs.length && !r.state.E.some(e => e.id === nid + 1), 'HR cannot add a Manager');
+    r = await h.sync({ E: { up: [{ id: nid + 1, _pw: 'Start123', name: 'Boss', u: 'newboss', role: 'Manager', mgr: 1 }], del: [] } }); ok(r.msgs.length && !r.state.E.some(e => e.id === nid + 1), 'HR cannot add a Manager');
     const en = r.state.E.find(e => e.id === nid);
     r = await h.sync({ E: { up: [Object.assign({}, en, { desig: 'Developer' })], del: [] } }); ok(!r.msgs.length && r.state.E.find(e => e.id === nid).desig === 'Developer', 'HR can edit an employee');
     r = await h.sync({ E: { up: [Object.assign({}, en, { role: 'Admin' })], del: [] } }); ok(r.state.E.find(e => e.id === nid).role === 'Employee', 'HR cannot promote someone to Admin');
