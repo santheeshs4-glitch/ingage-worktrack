@@ -14,6 +14,15 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
   try {
     const A = await login('admin', 'admin123'), H = await login('hr', 'hr123'), C = await login('ceo', 'ceo123'), L = await login('abishek', 'lead123'), E = await login('abinesh', 'emp123'), O = await login('pooja', 'emp123'), B = await login('bhargavi', 'lead123');
     let s = await A.state();
+    console.log('Head of the organization');
+    { const E0 = s.E, by = u => E0.find(e => e.u === u), V = await login('sriharsha', 'manager123');
+      ok(by('admin').name === 'Admin' && by('admin').role === 'Admin' && !by('admin').mgr, 'Admin is a separate account outside the reporting line');
+      ok(by('ceo').mgr === 0, 'the CEO is the head (reports to nobody)');
+      ok(by('sriharsha').name === 'Sri Harsha' && by('sriharsha').rt === 'VP' && by('sriharsha').role === 'Manager' && by('sriharsha').mgr === by('ceo').id, 'Sri Harsha is VP and reports to the CEO');
+      ok(V.id === by('sriharsha').id, 'Sri Harsha signs in as sriharsha');
+      ok(by('babu').mgr === by('sriharsha').id && by('hr').mgr === by('ceo').id, 'Babu reports to Sri Harsha, HR to the CEO');
+      ok(!E0.some(e => e.role !== 'Admin' && E0.some(x => x.id === e.mgr && x.role === 'Admin')), 'nobody reports to the Admin account');
+      const r0 = await A.sync({ E: { up: [], del: [by('admin').id] } }); ok(r0.msgs.length && r0.state.E.some(e => e.u === 'admin'), "the Admin account can't be removed"); }
     console.log('Departments');
     ok(Array.isArray(s.DPT) && s.DPT.some(d => d.n === 'Development') && s.DPT.some(d => d.n === 'Training'), 'every database starts with a department list (including Training)');
     let r = await H.sync(up('DPT', { id: 'dx', n: 'Research', head: L.id, d: 'R&D' })); ok(!r.msgs.length && r.state.DPT.some(d => d.n === 'Research' && d.head === L.id), 'HR can add a department with a head');

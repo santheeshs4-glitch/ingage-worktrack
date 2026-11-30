@@ -79,24 +79,45 @@ function seed() {
 }
 /* Real team (from the live site). Added automatically on first run, or when the database only has the admin. */
 const TEAM = [
-  ['Babu', 'babu', 'Manager', 'manager123', 'Operations', 'Manager', 'admin'],
+  ['CEO', 'ceo', 'CEO', 'ceo123', 'Operations', 'Chief Executive Officer', ''],
+  ['Sri Harsha', 'sriharsha', 'Manager', 'manager123', 'Operations', 'Vice President', 'ceo', 'VP'],
+  ['Babu', 'babu', 'Manager', 'manager123', 'Operations', 'Manager', 'sriharsha'],
   ['Jeyaram', 'jeyaram', 'Program Manager', 'lead123', 'Development', 'Program Manager', 'babu'],
   ['Abishek V', 'abishek', 'Team Lead', 'lead123', 'Development', 'Team Lead', 'jeyaram'],
-  ['CEO', 'ceo', 'CEO', 'ceo123', 'Operations', 'Chief Executive Officer', 'admin'],
-  ['HR', 'hr', 'HR', 'hr123', 'HR', 'HR Executive', 'admin'],
+  ['HR', 'hr', 'HR', 'hr123', 'HR', 'HR Executive', 'ceo'],
   ...['Abinesh', 'Madhan', 'Silambarasan', 'Deepika', 'Dhivya', 'Divya', 'Gunaseelan', 'Pooja', 'Rajashree', 'Santheesh', 'Pavithra']
     .map(n => [n, n.toLowerCase(), 'Employee', 'emp123', 'Development', 'Team Member', 'abishek'])
 ];
 function seedTeam() {
   const E = DB.state.E, j = today();
-  const admin = E.find(e => e.u === 'admin'); if (admin) admin.name = 'Sri Harsha';
-  TEAM.forEach(([name, u, role, pw, dept, desig, boss]) => {
+  TEAM.forEach(([name, u, role, pw, dept, desig, boss, rt]) => {
     if (E.some(e => e.u === u)) return;
-    const id = Math.max(0, ...E.map(e => e.id)) + 1, b = E.find(e => e.u === boss);
-    E.push({ id, name, dept, desig, email: u + '@ingage.in', phone: '', mode: 'Onsite', work: '', u, role, mgr: b ? b.id : 1, status: 'Active', joined: j });
+    const id = Math.max(0, ...E.map(e => e.id)) + 1, b = boss ? E.find(e => e.u === boss) : null;
+    E.push(Object.assign({ id, name, dept, desig, email: u + '@ingage.in', phone: '', mode: 'Onsite', work: '', u, role, mgr: b ? b.id : 0, status: 'Active', joined: j }, rt ? { rt } : {}));
     setPw(id, pw, true);
   });
-  DB.seeded = true; save(true);
+  DB.seeded = true; DB.org2 = true; save(true);
+}
+/* Once, on existing data: Admin becomes a separate system account outside the org chart, the CEO becomes the head,
+   and the person who used the admin login (Sri Harsha) becomes VP under the CEO, keeping their tasks, chats and approvals.
+   Sri Harsha now signs in as "sriharsha"; "admin" is the separate Admin account. Both keep the password the admin login had. */
+function orgV2() {
+  if (DB.org2) return; const E = DB.state.E, j = today(); let ch = false;
+  const ceo = E.find(e => e.role === 'CEO' && e.status === 'Active'), a = E.find(e => e.role === 'Admin' && String(e.u).toLowerCase() === 'admin');
+  if (a && a.name === 'Sri Harsha' && ceo && !E.some(e => String(e.u).toLowerCase() === 'sriharsha')) {
+    const id = Math.max(0, ...E.map(e => e.id)) + 1;
+    E.push({ id, name: 'Admin', dept: 'Operations', desig: 'System Administrator', email: 'admin@ingage.in', phone: '', mode: 'Onsite', work: '', u: 'admin', role: 'Admin', mgr: 0, status: 'Active', joined: j });
+    if (DB.auth[a.id]) DB.auth[id] = clone(DB.auth[a.id]);
+    a.u = 'sriharsha'; a.role = 'Manager'; a.rt = 'VP'; a.mgr = ceo.id;
+    E.forEach(e => { if (e.mgr === a.id && e.id !== a.id) { if (e.role === 'CEO') e.mgr = 0; else if (e.role === 'HR') e.mgr = ceo.id; } }); /* the CEO is the head; HR reports to the CEO; everyone else who reported to Sri Harsha still does */
+    if (!a.desig || a.desig === 'Administrator') a.desig = 'Vice President'; if (a.email === 'admin@ingage.in') a.email = 'sriharsha@ingage.in';
+    ch = true; console.log('  Admin is now a separate account; Sri Harsha is VP (login: sriharsha, same password as before)');
+  }
+  /* nobody reports to a system Admin: the CEO is the head, HR reports to the CEO, others move to the VP */
+  const admins = E.filter(e => e.role === 'Admin').map(e => e.id), vp = E.find(e => e.u === 'sriharsha' && e.status === 'Active');
+  E.forEach(e => { if (e.role !== 'Admin' && admins.includes(e.mgr)) { e.mgr = e.role === 'CEO' ? 0 : e.role === 'HR' && ceo ? ceo.id : vp && vp.id !== e.id ? vp.id : ceo && ceo.id !== e.id ? ceo.id : 0; ch = true; } });
+  if (ceo && ceo.mgr && admins.includes(ceo.mgr)) { ceo.mgr = 0; ch = true; }
+  DB.org2 = true; if (ch) DB.v = (DB.v || 0) + 1; save(!PGM); /* written to disk straight away */
 }
 /* Added later – applied to an existing database on start-up, only when the username is not already there. */
 const TEAM2 = [
@@ -117,7 +138,7 @@ function ensureTeam2() {
   if (n) { DB.v = (DB.v || 0) + 1; save(true); console.log('  Added ' + n + ' team member(s): Bhargavi, Pradeepa, Pooja V, Selvakumar, Visnupriya'); }
 }
 function setPw(id, pw, def) { const salt = crypto.randomBytes(16).toString('hex'); DB.auth[id] = { salt, hash: mkHash(pw, salt), def: !!def }; }
-function normalize() { DB.sessions = DB.sessions || {}; DB.auth = DB.auth || {}; if (DB.state) ensureCols(); if (!Array.isArray(DB.state.H)) { DB.state.H = clone(HOLIDAYS); DB.v = (DB.v || 0) + 1; } if (!Array.isArray(DB.state.CO)) DB.state.CO = []; if (!Array.isArray(DB.state.M)) DB.state.M = []; if (!Array.isArray(DB.state.K)) DB.state.K = []; DB.pres = DB.pres || {}; const ty = DB.state.pol && DB.state.pol.types; if (Array.isArray(ty) && !ty.some(t => t.co || t.n === 'Compensatory Off')) { const i = ty.findIndex(t => t.n === 'Loss of Pay'); ty.splice(i < 0 ? ty.length : i, 0, { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or Sunday. Claim it in Leave, then take it as a day off within 90 days.' }); DB.v = (DB.v || 0) + 1; } }
+function normalize() { DB.sessions = DB.sessions || {}; DB.auth = DB.auth || {}; if (DB.state) { ensureCols(); if (PGM && DB.seeded) orgV2(); } if (!Array.isArray(DB.state.H)) { DB.state.H = clone(HOLIDAYS); DB.v = (DB.v || 0) + 1; } if (!Array.isArray(DB.state.CO)) DB.state.CO = []; if (!Array.isArray(DB.state.M)) DB.state.M = []; if (!Array.isArray(DB.state.K)) DB.state.K = []; DB.pres = DB.pres || {}; const ty = DB.state.pol && DB.state.pol.types; if (Array.isArray(ty) && !ty.some(t => t.co || t.n === 'Compensatory Off')) { const i = ty.findIndex(t => t.n === 'Loss of Pay'); ty.splice(i < 0 ? ty.length : i, 0, { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or Sunday. Claim it in Leave, then take it as a day off within 90 days.' }); DB.v = (DB.v || 0) + 1; } }
 function load() {
   try { DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); normalize(); }
   catch (e) { if (fs.existsSync(DB_FILE)) { fs.copyFileSync(DB_FILE, DB_FILE + '.corrupt-' + Date.now()); console.error('db.json unreadable — backed up and starting fresh'); } seed(); }
@@ -134,7 +155,7 @@ const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', '
 function ensureCols() { const st = DB.state;
   if (!Array.isArray(st.APR)) st.APR = []; if (!Array.isArray(st.SAL)) st.SAL = [];
   if (!Array.isArray(st.DPT)) { const names = DEPTS.slice(); (st.E || []).forEach(e => { if (e.dept && !names.includes(e.dept)) names.push(e.dept); }); st.DPT = names.map((n, i) => ({ id: 'd' + (i + 1), n, head: 0, d: '' })); DB.v = (DB.v || 0) + 1; } }
-function prepare() { ensureCols(); DB.pres = DB.pres || {}; if (!DEMO && !DB.seeded && DB.state.E.length <= 1) seedTeam(); if (!DEMO) ensureTeam2(); }
+function prepare() { ensureCols(); if (!DEMO && DB.state.E.length > 1) orgV2(); DB.pres = DB.pres || {}; if (!DEMO && !DB.seeded && DB.state.E.length <= 1) seedTeam(); if (!DEMO) ensureTeam2(); }
 if (!PGM && !NODB) { load(); prepare(); }
 
 /* ---------- files & profile photos: kept apart from the main data so every update stays small ---------- */
@@ -302,7 +323,7 @@ function applyPatch(u, P) {
       if (self) { inc.role = ex.role; inc.status = ex.status; }
       if (!eq(ex, inc)) { Object.keys(ex).forEach(k => delete ex[k]); Object.assign(ex, inc); ch = true; }
     });
-    del.forEach(k => { if (!isAdmin || +k === 1 || +k === u.id) return deny("That person can't be removed."); drop(s.E, 'id', k); delete DB.auth[k]; gone.push(k); });
+    del.forEach(k => { if (!isAdmin || (emp(k) || {}).role === 'Admin' || +k === u.id) return deny("That person can't be removed."); drop(s.E, 'id', k); delete DB.auth[k]; gone.push(k); });
   }
   /* tasks */
   { const { up, del } = list('T', 'id');

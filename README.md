@@ -20,11 +20,12 @@ Users created automatically on first run (everyone is asked to change the defaul
 
 | Person | Username | Password |
 |---|---|---|
-| Sri Harsha (Admin) | admin | admin123 |
+| Admin (separate system account, not in the reporting line) | admin | admin123 |
+| CEO (head of the organization) | ceo | ceo123 |
+| Sri Harsha (VP) | sriharsha | manager123 |
 | Babu (Manager) | babu | manager123 |
 | Jeyaram (Program Manager) | jeyaram | lead123 |
 | Abishek V (Team Lead) | abishek | lead123 |
-| CEO | ceo | ceo123 |
 | HR | hr | hr123 |
 | Team members: abinesh, madhan, silambarasan, deepika, dhivya, divya, gunaseelan, pooja, rajashree, santheesh, pavithra | same as name | emp123 |
 | Bhargavi (Team Lead) | bhargavi | lead123 |
@@ -32,7 +33,10 @@ Users created automatically on first run (everyone is asked to change the defaul
 | Pradeepa, Pooja V (Bhargavi's team) | pradeepa, poojav | emp123 |
 | Visnupriya (Selvakumar's team) | visnupriya | emp123 |
 
-Reporting line: Admin → Babu → Jeyaram → team leads (Abishek, Bhargavi, Selvakumar) → their team members. CEO and HR report to Admin.
+Reporting line: CEO → Sri Harsha (VP) → Babu → Jeyaram → team leads (Abishek, Bhargavi, Selvakumar) → their team members. HR reports to the CEO.
+**Admin** is a separate system account: it can change everything but is not part of the reporting line, so the CEO is the head of the organization.
+
+**Existing data (before this change)** is converted once, automatically, the next time the server starts: the person who used the `admin` login (Sri Harsha) becomes **VP** under the CEO and now signs in as **`sriharsha`**, keeping all their tasks, chats and approvals; `admin` becomes the separate Admin account. Both keep the password the `admin` login had — change one of them in *My Profile*.
 Everyone sees a reminder to change their default password; do it in *My Profile → Update profile* (current password + new password, at least 6 characters).
 Bhargavi, Pradeepa, Pooja V, Selvakumar and Visnupriya are also added to an existing `data` folder the next time the server starts (only if that username is not there yet).
 To start again from scratch, stop the server and delete the `data` folder.
