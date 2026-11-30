@@ -156,10 +156,10 @@ Notes for Vercel
   | Junior Trainer, Trainer | Employee |
 
   Admin sees the full list with what each level can do under **Roles & Access**. HR can give Program Manager, Team Lead and Employee access; higher levels are Admin-only.
-- **Reporting line:** anyone ranked above a person can be their manager (CEO → SVP → VP → … → Trainer), never someone in their own team. **Org Chart** shows the whole tree; click a person for their contact card.
+- **Reporting line:** anyone ranked above a person can be their manager (CEO → SVP → VP → … → Trainer), never someone in their own team. The **Org chart** tab in *Team Members* (the CEO's *Organization* page) shows the whole tree from the CEO down; managers and team leads see their own part. Click a person for their contact card.
 - **Departments** (Admin / HR): add, rename (moves its people and projects), set a head, remove when empty. Each department shows people, projects, open tasks, completion and work modes. Projects can belong to a department.
 - **Work mode:** Onsite, Remote or **Hybrid**.
 - **Daily tasks:** *+ New Task* → *Daily task* for everyday work that is not part of a project; they appear under **📅 Daily tasks** in Projects & Tasks.
-- **Appraisals** (half-yearly, e.g. "2026 H2"): a person's managers, HR or Admin rate 1–5 and write achievements, strengths and areas to improve, then share it. The person sees it only once shared, and can acknowledge and comment but not change it.
+- **Appraisals** (half-yearly, e.g. "2026 H2"): **only Admin, HR and the CEO** can see, write, finalize (Draft → Final) or delete them: rating 1–5, achievements, strengths and areas to improve. Managers, team leads and employees do not see appraisals, not even their own.
 - **Salary** (Admin / HR edit, CEO views): basic, HRA, other allowances, PF, tax, other deductions. The monthly report works out working days (Monday–Saturday minus holidays), loss-of-pay days (approved *Loss of Pay* leave and days marked absent) and net pay. Everyone else sees only their own payslip (*My Salary*).
 - **Reports → Excel:** tasks, projects, departments, attendance, people & hierarchy, leave, appraisals and (Admin / HR / CEO) salary, as real `.xlsx` files. Managers and team leads get the same reports for their own team.

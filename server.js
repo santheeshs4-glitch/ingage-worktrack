@@ -247,7 +247,7 @@ function view(u) {
     N: s.N.filter(n => n.to === u.id), C: s.C.filter(c => (c.m || []).includes(u.id)),
     DPT: s.DPT || [],
     /* appraisals: HR, Admin and CEO see all; managers see their team's; people see their own once shared */
-    APR: (s.APR || []).filter(a => ['Admin', 'HR', 'CEO'].includes(u.role) || (a.emp === u.id && a.st !== 'Draft') || subs(u.id).includes(a.emp)),
+    APR: ['Admin', 'HR', 'CEO'].includes(u.role) ? (s.APR || []) : [], /* appraisals: only Admin, HR and the CEO */
     /* salaries: Admin, HR and CEO see all; everyone else only their own */
     SAL: (s.SAL || []).filter(x => ['Admin', 'HR', 'CEO'].includes(u.role) || +x.id === u.id) };
 }
@@ -561,23 +561,18 @@ function applyPatch(u, P) {
     del.forEach(k => { if (!may) return deny('Only Admin or HR can change departments.'); const d = L.find(x => String(x.id) === String(k)); if (!d) return;
       if (s.E.some(e => e.dept === d.n && e.status === 'Active')) return deny('Move the people out of “' + d.n + '” before removing it.'); drop(L, 'id', k); });
   }
-  /* appraisals: written by the person's managers, HR or Admin; the person can only acknowledge and comment once it is shared */
-  { const { up, del } = list('APR', 'id'), L = s.APR = s.APR || [], full = isAdmin || hr, ST = ['Draft', 'Shared', 'Acknowledged'];
+  /* appraisals: only Admin, HR and the CEO see, write or delete them; nobody appraises themselves or an Admin account */
+  { const { up, del } = list('APR', 'id'), L = s.APR = s.APR || [], may = isAdmin || hr || u.role === 'CEO', ST = ['Draft', 'Final'];
     up.forEach(raw => {
+      if (!may) return deny('Only Admin, HR or the CEO can manage appraisals.');
       const ex = L.find(a => String(a.id) === String(raw.id)), e = emp(ex ? ex.emp : raw.emp); if (!e) return deny('Person not found.');
-      if (e.id === u.id) {
-        if (!ex || ex.st === 'Draft') return deny("You can't write your own appraisal.");
-        const a = clone(ex); a.ec = txt(raw.ec).slice(0, 1000); if (raw.st === 'Acknowledged' && ex.st === 'Shared') { a.st = 'Acknowledged'; a.ack = Date.now(); }
-        return put(L, 'id', a);
-      }
-      if (!(full || mine.includes(e.id))) return deny('You can only appraise people in your own team.');
+      if (e.id === u.id) return deny("You can't write your own appraisal."); if (e.role === 'Admin') return deny('The Admin account is not appraised.');
       const a = { id: String(raw.id).slice(0, 40), emp: e.id, by: ex ? ex.by : u.id, per: String(raw.per || '').slice(0, 20), r: Math.max(1, Math.min(5, Math.round(+raw.r || 1))),
-        g: txt(raw.g), s: txt(raw.s), i: txt(raw.i), c: txt(raw.c), st: ST.includes(raw.st) ? raw.st : 'Draft', at: ex ? ex.at : Date.now(), ec: ex ? ex.ec || '' : '', ack: ex ? ex.ack || 0 : 0 };
-      if (a.st === 'Acknowledged' && !(ex && ex.st === 'Acknowledged')) a.st = 'Shared'; /* only the person can acknowledge */
+        g: txt(raw.g), s: txt(raw.s), i: txt(raw.i), c: txt(raw.c), st: ST.includes(raw.st) ? raw.st : 'Draft', at: ex ? ex.at : Date.now() };
       a.upd = ex && eq(Object.assign({}, ex, { upd: 0 }), Object.assign({}, a, { upd: 0 })) ? ex.upd : Date.now();
       put(L, 'id', a);
     });
-    del.forEach(k => { const a = L.find(x => String(x.id) === String(k)); if (!a) return; if (!(full || (a.by === u.id && a.st === 'Draft'))) return deny("You can't delete this appraisal."); drop(L, 'id', k); });
+    del.forEach(k => { if (!may) return deny('Only Admin, HR or the CEO can manage appraisals.'); drop(L, 'id', k); });
   }
   /* salary structure per person: only Admin and HR change it */
   { const { up, del } = list('SAL', 'id'), L = s.SAL = s.SAL || [], may = isAdmin || hr, num = v => Math.max(0, Math.min(1e9, Math.round(+v || 0)));
