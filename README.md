@@ -139,3 +139,23 @@ Notes for Vercel
 - There is no always-open live connection on Vercel; pages check for changes every 3 seconds (every second during a call), so messages and calls arrive within a few seconds.
 - Each file upload must stay under about 3 MB (Vercel's 4.5 MB request limit). Use a Drive link for bigger files.
 - Attached files and photos are stored apart from the main data (`/api/file/...`, `/api/photo/...`), so page updates stay small. On your own computer they are kept in `data/blobs`.
+
+## Organization: roles, departments, appraisals, salary
+- **Role titles** (Team Members → Edit → *Role title*): CEO, SVP, VP, AVP / General Manager, General Manager, Program Manager, Project Manager, Master Trainer, Senior Trainer, Junior Trainer, Trainer. Each title sets a fixed **access level** that the server enforces:
+
+  | Role title | Access level |
+  |---|---|
+  | CEO | CEO |
+  | SVP, VP, AVP / General Manager, General Manager | Manager |
+  | Program Manager, Project Manager | Program Manager |
+  | Master Trainer, Senior Trainer | Team Lead |
+  | Junior Trainer, Trainer | Employee |
+
+  Admin sees the full list with what each level can do under **Roles & Access**. HR can give Program Manager, Team Lead and Employee access; higher levels are Admin-only.
+- **Reporting line:** anyone ranked above a person can be their manager (CEO → SVP → VP → … → Trainer), never someone in their own team. **Org Chart** shows the whole tree; click a person for their contact card.
+- **Departments** (Admin / HR): add, rename (moves its people and projects), set a head, remove when empty. Each department shows people, projects, open tasks, completion and work modes. Projects can belong to a department.
+- **Work mode:** Onsite, Remote or **Hybrid**.
+- **Daily tasks:** *+ New Task* → *Daily task* for everyday work that is not part of a project; they appear under **📅 Daily tasks** in Projects & Tasks.
+- **Appraisals** (half-yearly, e.g. "2026 H2"): a person's managers, HR or Admin rate 1–5 and write achievements, strengths and areas to improve, then share it. The person sees it only once shared, and can acknowledge and comment but not change it.
+- **Salary** (Admin / HR edit, CEO views): basic, HRA, other allowances, PF, tax, other deductions. The monthly report works out working days (Monday–Saturday minus holidays), loss-of-pay days (approved *Loss of Pay* leave and days marked absent) and net pay. Everyone else sees only their own payslip (*My Salary*).
+- **Reports → Excel:** tasks, projects, departments, attendance, people & hierarchy, leave, appraisals and (Admin / HR / CEO) salary, as real `.xlsx` files. Managers and team leads get the same reports for their own team.

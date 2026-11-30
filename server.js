@@ -117,7 +117,7 @@ function ensureTeam2() {
   if (n) { DB.v = (DB.v || 0) + 1; save(true); console.log('  Added ' + n + ' team member(s): Bhargavi, Pradeepa, Pooja V, Selvakumar, Visnupriya'); }
 }
 function setPw(id, pw, def) { const salt = crypto.randomBytes(16).toString('hex'); DB.auth[id] = { salt, hash: mkHash(pw, salt), def: !!def }; }
-function normalize() { DB.sessions = DB.sessions || {}; DB.auth = DB.auth || {}; if (!Array.isArray(DB.state.H)) { DB.state.H = clone(HOLIDAYS); DB.v = (DB.v || 0) + 1; } if (!Array.isArray(DB.state.CO)) DB.state.CO = []; if (!Array.isArray(DB.state.M)) DB.state.M = []; if (!Array.isArray(DB.state.K)) DB.state.K = []; DB.pres = DB.pres || {}; const ty = DB.state.pol && DB.state.pol.types; if (Array.isArray(ty) && !ty.some(t => t.co || t.n === 'Compensatory Off')) { const i = ty.findIndex(t => t.n === 'Loss of Pay'); ty.splice(i < 0 ? ty.length : i, 0, { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or Sunday. Claim it in Leave, then take it as a day off within 90 days.' }); DB.v = (DB.v || 0) + 1; } }
+function normalize() { DB.sessions = DB.sessions || {}; DB.auth = DB.auth || {}; if (DB.state) ensureCols(); if (!Array.isArray(DB.state.H)) { DB.state.H = clone(HOLIDAYS); DB.v = (DB.v || 0) + 1; } if (!Array.isArray(DB.state.CO)) DB.state.CO = []; if (!Array.isArray(DB.state.M)) DB.state.M = []; if (!Array.isArray(DB.state.K)) DB.state.K = []; DB.pres = DB.pres || {}; const ty = DB.state.pol && DB.state.pol.types; if (Array.isArray(ty) && !ty.some(t => t.co || t.n === 'Compensatory Off')) { const i = ty.findIndex(t => t.n === 'Loss of Pay'); ty.splice(i < 0 ? ty.length : i, 0, { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or Sunday. Claim it in Leave, then take it as a day off within 90 days.' }); DB.v = (DB.v || 0) + 1; } }
 function load() {
   try { DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); normalize(); }
   catch (e) { if (fs.existsSync(DB_FILE)) { fs.copyFileSync(DB_FILE, DB_FILE + '.corrupt-' + Date.now()); console.error('db.json unreadable — backed up and starting fresh'); } seed(); }
@@ -130,7 +130,11 @@ function save(now) {
   if (now) { clearTimeout(st); return w(); }
   if (!st) st = setTimeout(w, 250);
 }
-function prepare() { DB.pres = DB.pres || {}; if (!DEMO && !DB.seeded && DB.state.E.length <= 1) seedTeam(); if (!DEMO) ensureTeam2(); }
+const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', 'Sales', 'HR', 'QA'];
+function ensureCols() { const st = DB.state;
+  if (!Array.isArray(st.APR)) st.APR = []; if (!Array.isArray(st.SAL)) st.SAL = [];
+  if (!Array.isArray(st.DPT)) { const names = DEPTS.slice(); (st.E || []).forEach(e => { if (e.dept && !names.includes(e.dept)) names.push(e.dept); }); st.DPT = names.map((n, i) => ({ id: 'd' + (i + 1), n, head: 0, d: '' })); DB.v = (DB.v || 0) + 1; } }
+function prepare() { ensureCols(); DB.pres = DB.pres || {}; if (!DEMO && !DB.seeded && DB.state.E.length <= 1) seedTeam(); if (!DEMO) ensureTeam2(); }
 if (!PGM && !NODB) { load(); prepare(); }
 
 /* ---------- files & profile photos: kept apart from the main data so every update stays small ---------- */
@@ -219,7 +223,12 @@ function view(u) {
   if (all) Object.assign(A, s.A); else Object.keys(s.A).forEach(d => { if (s.A[d][u.id]) A[d] = { [u.id]: s.A[d][u.id] }; });
   return { E: s.E.map(strip), T: s.T, A, PJ: s.PJ, H: s.H || [], CO: (s.CO || []).filter(c => all || c.emp === u.id), pol: s.pol,
     L: s.L.filter(l => all || l.emp === u.id || l.alt === u.id), M: (s.M || []).filter(m => m.by === u.id || (m.inv || []).includes(u.id)), K: (s.K || []).filter(k => k.by === u.id || (k.to || []).includes(u.id)), P: s.P.filter(p => all || p.emp === u.id),
-    N: s.N.filter(n => n.to === u.id), C: s.C.filter(c => (c.m || []).includes(u.id)) };
+    N: s.N.filter(n => n.to === u.id), C: s.C.filter(c => (c.m || []).includes(u.id)),
+    DPT: s.DPT || [],
+    /* appraisals: HR, Admin and CEO see all; managers see their team's; people see their own once shared */
+    APR: (s.APR || []).filter(a => ['Admin', 'HR', 'CEO'].includes(u.role) || (a.emp === u.id && a.st !== 'Draft') || subs(u.id).includes(a.emp)),
+    /* salaries: Admin, HR and CEO see all; everyone else only their own */
+    SAL: (s.SAL || []).filter(x => ['Admin', 'HR', 'CEO'].includes(u.role) || +x.id === u.id) };
 }
 
 /* ---------- sessions & rate limit ---------- */
@@ -285,6 +294,7 @@ function applyPatch(u, P) {
         if (self) { const a = DB.auth[id]; if (!a || !same(mkHash(raw._cur || '', a.salt), a.hash)) return deny('Your current password is wrong.'); }
         setPw(id, pw.slice(0, 100), !self); ch = true;
       }
+      if ('rt' in inc) inc.rt = String(inc.rt || '').slice(0, 40);
       if (!isAdmin && !hrEdit) { ['phone', 'email', 'mode', 'work'].forEach(k => { if (k in inc && inc[k] !== ex[k]) { ex[k] = String(inc[k]).slice(0, 200); ch = true; } }); return; }
       const un = String(inc.u || ex.u || '').trim(); inc.u = un;
       if (!un || s.E.some(e => e.id !== id && String(e.u).toLowerCase() === un.toLowerCase())) return deny('That username is already taken.');
@@ -375,7 +385,7 @@ function applyPatch(u, P) {
       const exact = PJ.find(p => p.n === n);
       if (PJ.some(p => lc(p.n) === lc(n) && p !== exact && p !== old) || (old && exact)) return deny('That project already exists.');
       const prev = PJ.find(p => p.n === n) || old || {};
-      const inc = Object.assign({}, raw, { n, d: String(raw.d == null ? '—' : raw.d).slice(0, 300) || '—', due: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.due || '')) ? raw.due : '',
+      const inc = Object.assign({}, raw, { n, dept: String(raw.dept || '').slice(0, 60), d: String(raw.d == null ? '—' : raw.d).slice(0, 300) || '—', due: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.due || '')) ? raw.due : '',
         by: prev.by || +raw.by || u.id, mem: (Array.isArray(raw.mem) ? raw.mem : []).map(Number).filter((i, x, a) => s.E.some(e => e.id === i) && a.indexOf(i) === x) });
       delete inc.ro;
       if (old) { s.T.forEach(t => { if (t.project === old.n) t.project = n; }); drop(PJ, 'n', old.n); ch = true; }
@@ -516,6 +526,48 @@ function applyPatch(u, P) {
       }
       put(K, 'id', nx);
     }); }
+  const txt = v => String(v == null ? '' : v).slice(0, 2000);
+  /* departments: Admin and HR keep the list; a department with active people can't be removed */
+  { const { up, del } = list('DPT', 'id'), L = s.DPT = s.DPT || [], may = isAdmin || hr;
+    up.forEach(raw => {
+      if (!may) return deny('Only Admin or HR can change departments.');
+      const n = String(raw.n || '').trim().slice(0, 60); if (!n) return deny('Enter a department name.');
+      if (L.some(d => String(d.id) !== String(raw.id) && d.n.toLowerCase() === n.toLowerCase())) return deny('That department already exists.');
+      const ex = L.find(d => String(d.id) === String(raw.id));
+      if (ex && ex.n !== n) { s.E.forEach(e => { if (e.dept === ex.n) { e.dept = n; ch = true; } }); s.PJ.forEach(p => { if (p.dept === ex.n) { p.dept = n; ch = true; } }); }
+      put(L, 'id', { id: String(raw.id).slice(0, 40), n, head: s.E.some(e => e.id === +raw.head) ? +raw.head : 0, d: txt(raw.d).slice(0, 300) });
+    });
+    del.forEach(k => { if (!may) return deny('Only Admin or HR can change departments.'); const d = L.find(x => String(x.id) === String(k)); if (!d) return;
+      if (s.E.some(e => e.dept === d.n && e.status === 'Active')) return deny('Move the people out of “' + d.n + '” before removing it.'); drop(L, 'id', k); });
+  }
+  /* appraisals: written by the person's managers, HR or Admin; the person can only acknowledge and comment once it is shared */
+  { const { up, del } = list('APR', 'id'), L = s.APR = s.APR || [], full = isAdmin || hr, ST = ['Draft', 'Shared', 'Acknowledged'];
+    up.forEach(raw => {
+      const ex = L.find(a => String(a.id) === String(raw.id)), e = emp(ex ? ex.emp : raw.emp); if (!e) return deny('Person not found.');
+      if (e.id === u.id) {
+        if (!ex || ex.st === 'Draft') return deny("You can't write your own appraisal.");
+        const a = clone(ex); a.ec = txt(raw.ec).slice(0, 1000); if (raw.st === 'Acknowledged' && ex.st === 'Shared') { a.st = 'Acknowledged'; a.ack = Date.now(); }
+        return put(L, 'id', a);
+      }
+      if (!(full || mine.includes(e.id))) return deny('You can only appraise people in your own team.');
+      const a = { id: String(raw.id).slice(0, 40), emp: e.id, by: ex ? ex.by : u.id, per: String(raw.per || '').slice(0, 20), r: Math.max(1, Math.min(5, Math.round(+raw.r || 1))),
+        g: txt(raw.g), s: txt(raw.s), i: txt(raw.i), c: txt(raw.c), st: ST.includes(raw.st) ? raw.st : 'Draft', at: ex ? ex.at : Date.now(), ec: ex ? ex.ec || '' : '', ack: ex ? ex.ack || 0 : 0 };
+      if (a.st === 'Acknowledged' && !(ex && ex.st === 'Acknowledged')) a.st = 'Shared'; /* only the person can acknowledge */
+      a.upd = ex && eq(Object.assign({}, ex, { upd: 0 }), Object.assign({}, a, { upd: 0 })) ? ex.upd : Date.now();
+      put(L, 'id', a);
+    });
+    del.forEach(k => { const a = L.find(x => String(x.id) === String(k)); if (!a) return; if (!(full || (a.by === u.id && a.st === 'Draft'))) return deny("You can't delete this appraisal."); drop(L, 'id', k); });
+  }
+  /* salary structure per person: only Admin and HR change it */
+  { const { up, del } = list('SAL', 'id'), L = s.SAL = s.SAL || [], may = isAdmin || hr, num = v => Math.max(0, Math.min(1e9, Math.round(+v || 0)));
+    up.forEach(raw => {
+      if (!may) return deny('Only Admin or HR can change salaries.'); const e = emp(raw.id); if (!e) return deny('Person not found.');
+      const ex = L.find(x => +x.id === e.id), x = { id: e.id, gross: num(raw.gross), basic: num(raw.basic), hra: num(raw.hra), oth: num(raw.oth), pf: num(raw.pf), tax: num(raw.tax), oded: num(raw.oded) };
+      x.upd = ex && eq(Object.assign({}, ex, { upd: 0, by: 0 }), Object.assign({}, x, { upd: 0, by: 0 })) ? ex.upd : Date.now(); x.by = ex && x.upd === ex.upd ? ex.by : u.id;
+      put(L, 'id', x);
+    });
+    del.forEach(k => { if (!may) return deny('Only Admin or HR can change salaries.'); drop(L, 'id', k); });
+  }
   /* leave policy */
   if (P.pol) { if (!isAdmin) deny('Only an admin can change the leave policy.'); else if (P.pol && Array.isArray(P.pol.types) && !eq(s.pol, P.pol)) { s.pol = clone(P.pol); ch = true; } }
   if (ch) { DB.v++; save(); }

@@ -1,0 +1,59 @@
+// Departments, appraisals, salaries, role titles, daily tasks and hybrid work mode: who may see and change what (checked on the server).
+const { startServer } = require('./_client');
+const PORT = process.argv[2] || 3226, base = 'http://127.0.0.1:' + PORT;
+let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c ? '  PASS' : '  FAIL', m) };
+async function login(u, p) {
+  const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u, p }) });
+  const ck = (r.headers.get('set-cookie') || '').split(';')[0], j = await r.json(), H = { 'Content-Type': 'application/json', 'X-Requested-With': 'wt', cookie: ck };
+  return { id: j.id, state: async () => (await (await fetch(base + '/api/state', { headers: H })).json()).state,
+    sync: async patch => (await fetch(base + '/api/sync', { method: 'POST', headers: H, body: JSON.stringify({ patch }) })).json() };
+}
+const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { up: [], del: [k] } });
+(async () => {
+  const srv = await startServer(PORT);
+  try {
+    const A = await login('admin', 'admin123'), H = await login('hr', 'hr123'), C = await login('ceo', 'ceo123'), L = await login('abishek', 'lead123'), E = await login('abinesh', 'emp123'), O = await login('pooja', 'emp123'), B = await login('bhargavi', 'lead123');
+    let s = await A.state();
+    console.log('Departments');
+    ok(Array.isArray(s.DPT) && s.DPT.some(d => d.n === 'Development') && s.DPT.some(d => d.n === 'Training'), 'every database starts with a department list (including Training)');
+    let r = await H.sync(up('DPT', { id: 'dx', n: 'Research', head: L.id, d: 'R&D' })); ok(!r.msgs.length && r.state.DPT.some(d => d.n === 'Research' && d.head === L.id), 'HR can add a department with a head');
+    r = await E.sync(up('DPT', { id: 'dy', n: 'Hackers' })); ok(r.msgs.length && !r.state.DPT.some(d => d.n === 'Hackers'), "an employee can't add departments");
+    r = await A.sync(up('DPT', { id: 'dz', n: 'research' })); ok(r.msgs.length, 'no two departments with the same name');
+    const dev = s.DPT.find(d => d.n === 'Development'); r = await A.sync(del('DPT', dev.id)); ok(r.msgs.length && r.state.DPT.some(d => d.id === dev.id), "a department with people in it can't be removed");
+    r = await A.sync(up('DPT', Object.assign({}, dev, { n: 'Engineering' }))); ok(r.state.DPT.some(d => d.n === 'Engineering') && r.state.E.filter(e => e.dept === 'Engineering').length > 5 && !r.state.E.some(e => e.dept === 'Development'), 'renaming a department moves its people');
+    r = await A.sync(del('DPT', 'dx')); ok(!r.state.DPT.some(d => d.n === 'Research'), 'an empty department can be removed');
+    console.log('Role titles, reporting and work mode');
+    s = await A.state(); const emp = s.E.find(e => e.id === E.id);
+    r = await A.sync(up('E', Object.assign({}, emp, { rt: 'Junior Trainer', mode: 'Hybrid' }))); let e2 = r.state.E.find(e => e.id === E.id); ok(e2.rt === 'Junior Trainer' && e2.role === 'Employee', 'Admin sets a role title; access level stays as chosen');
+    ok(e2.mode === 'Hybrid', 'Hybrid work mode is saved');
+    const newP = { id: 777001, name: 'Master T', u: 'mastert', role: 'Team Lead', rt: 'Master Trainer', mgr: s.E.find(e => e.u === 'jeyaram').id, dept: 'Training', desig: 'Trainer', email: '', phone: '' };
+    r = await H.sync(up('E', newP)); ok(!r.msgs.length && r.state.E.find(e => e.id === 777001).rt === 'Master Trainer', 'HR can add a Master Trainer (Team Lead access)');
+    r = await H.sync(up('E', { id: 777002, name: 'Vice P', u: 'vicep', role: 'Manager', rt: 'VP', mgr: 1 })); ok(r.msgs.length && !r.state.E.some(e => e.id === 777002), "HR can't add a VP (Manager access is Admin-only)");
+    r = await A.sync(up('E', { id: 777003, name: 'Vice P', u: 'vicep', role: 'Manager', rt: 'VP', mgr: s.E.find(e => e.u === 'ceo').id, dept: 'Operations' })); ok(r.state.E.find(e => e.id === 777003).rt === 'VP', 'Admin can add a VP reporting to the CEO');
+    console.log('Projects and daily tasks');
+    r = await L.sync(up('PJ', { n: 'Course build', d: 'x', due: '', dept: 'Training', mem: [] })); ok(r.state.PJ.find(p => p.n === 'Course build').dept === 'Training', 'a project keeps its department');
+    r = await L.sync(up('T', { id: 990001, kind: 'd', title: 'Daily stand-up notes', project: 'Daily tasks', emp: E.id, by: L.id, pri: 'Low', due: '2099-01-01', st: 'Pending', pr: 0, hrs: 1, inst: '', fl: [], dl: [], note: '', rr: '', rej: '', ev: {} }));
+    const dt = r.state.T.find(t => t.id === 990001); ok(dt && dt.kind === 'd' && dt.project === 'Daily tasks', 'a daily task is saved as a daily task');
+    console.log('Appraisals');
+    r = await L.sync(up('APR', { id: 'ap1', emp: E.id, per: '2026 H2', r: 4, g: 'Shipped course', s: 'Fast', i: 'Docs', c: 'Good half', st: 'Draft' })); ok(!r.msgs.length && r.state.APR.some(a => a.id === 'ap1' && a.by === L.id), 'a team lead can appraise their team member');
+    let es = await E.state(); ok(!es.APR.some(a => a.id === 'ap1'), 'the employee does not see a draft');
+    r = await L.sync(up('APR', Object.assign({}, r.state.APR.find(a => a.id === 'ap1'), { st: 'Shared' }))); es = await E.state(); ok(es.APR.some(a => a.id === 'ap1' && a.st === 'Shared'), 'once shared, the employee sees it');
+    ok(!(await O.state()).APR.some(a => a.id === 'ap1'), 'other employees never see it');
+    r = await B.sync(up('APR', { id: 'ap2', emp: E.id, per: '2026 H2', r: 1, st: 'Shared' })); ok(r.msgs.length && !r.state.APR.some(a => a.id === 'ap2'), "a lead can't appraise someone outside their team");
+    r = await E.sync(up('APR', Object.assign({}, es.APR.find(a => a.id === 'ap1'), { r: 5, ec: 'Thanks!', st: 'Acknowledged' }))); let ap = r.state.APR.find(a => a.id === 'ap1');
+    ok(ap.st === 'Acknowledged' && ap.ec === 'Thanks!' && ap.r === 4, 'the employee can acknowledge and comment, but not change the rating');
+    r = await E.sync(up('APR', { id: 'ap3', emp: E.id, per: '2026 H1', r: 5, st: 'Shared' })); ok(r.msgs.length && !r.state.APR.some(a => a.id === 'ap3'), "nobody can write their own appraisal");
+    ok((await C.state()).APR.some(a => a.id === 'ap1') && (await H.state()).APR.some(a => a.id === 'ap1'), 'CEO and HR see all appraisals');
+    r = await L.sync(up('APR', { id: 'ap4', emp: E.id, per: '2026 H1', r: 3, st: 'Acknowledged' })); ok(r.state.APR.find(a => a.id === 'ap4').st === 'Shared', 'a manager cannot mark an appraisal as acknowledged for the employee');
+    console.log('Salaries');
+    r = await H.sync(up('SAL', { id: E.id, basic: 20000, hra: 8000, oth: 2000, gross: 30000, pf: 1800, tax: 0, oded: 200 })); ok(!r.msgs.length && r.state.SAL.find(x => x.id === E.id).gross === 30000, 'HR can set a salary');
+    r = await H.sync(up('SAL', { id: O.id, basic: 18000, gross: 18000 }));
+    es = await E.state(); ok(es.SAL.length === 1 && es.SAL[0].id === E.id, 'an employee sees only their own salary');
+    ok((await L.state()).SAL.every(x => x.id === L.id), "a team lead doesn't see their team's salaries");
+    ok((await C.state()).SAL.length >= 2, 'the CEO sees all salaries');
+    r = await E.sync(up('SAL', { id: E.id, basic: 999999, gross: 999999 })); ok(r.msgs.length && r.state.SAL[0].gross === 30000, "an employee can't change their salary");
+    r = await L.sync(up('SAL', { id: O.id, basic: 1, gross: 1 })); ok(r.msgs.length, "a manager can't change salaries");
+    r = await A.sync(up('SAL', { id: E.id, basic: -5, gross: 'abc', pf: 1e15 })); const sx = r.state.SAL.find(x => x.id === E.id); ok(sx.basic === 0 && sx.gross === 0 && sx.pf <= 1e9, 'amounts are cleaned (no negatives, text or huge numbers)');
+  } catch (e) { bad++; console.log('ERROR', e) }
+  srv.kill(); console.log('\n' + pass + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
+})();
