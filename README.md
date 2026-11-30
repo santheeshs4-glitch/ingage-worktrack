@@ -37,7 +37,8 @@ Reporting line: CEO → Sri Harsha (VP) → Babu → Jeyaram → team leads (Abi
 **Admin** is a separate system account: it can change everything but is not part of the reporting line, so the CEO is the head of the organization.
 
 **Existing data (before this change)** is converted once, automatically, the next time the server starts: the person who used the `admin` login (Sri Harsha) becomes **VP** under the CEO and now signs in as **`sriharsha`**, keeping all their tasks, chats and approvals; `admin` becomes the separate Admin account. Both keep the password the `admin` login had — change one of them in *My Profile*.
-Everyone sees a reminder to change their default password; do it in *My Profile → Update profile* (current password + new password, at least 6 characters).
+**First sign-in:** anyone who signs in with a default password, or one that Admin/HR set for them, must choose their own password before they can use the site (at least 6 characters, different from the one they were given). Reloading the page does not skip it. If someone forgets their password, Admin or HR sets a temporary one under *Team Members → Edit*, and the person is asked to choose a new one at their next sign-in. Passwords can also be changed any time in *My Profile → Update profile*.
+Role titles show in full, e.g. **Vice President (VP)** for Sri Harsha. The logo is the ingage wordmark with **Work Tracking** under it, coloured to match the light or dark theme.
 Bhargavi, Pradeepa, Pooja V, Selvakumar and Visnupriya are also added to an existing `data` folder the next time the server starts (only if that username is not there yet).
 To start again from scratch, stop the server and delete the `data` folder.
 

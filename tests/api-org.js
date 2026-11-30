@@ -23,6 +23,18 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok(by('babu').mgr === by('sriharsha').id && by('hr').mgr === by('ceo').id, 'Babu reports to Sri Harsha, HR to the CEO');
       ok(!E0.some(e => e.role !== 'Admin' && E0.some(x => x.id === e.mgr && x.role === 'Admin')), 'nobody reports to the Admin account');
       const r0 = await A.sync({ E: { up: [], del: [by('admin').id] } }); ok(r0.msgs.length && r0.state.E.some(e => e.u === 'admin'), "the Admin account can't be removed"); }
+    console.log('First sign-in: choose your own password');
+    { const raw = async (u, p) => { const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u, p }) }); return { ok: r.ok, j: await r.json() }; };
+      let x = await raw('deepika', 'emp123'); ok(x.ok && x.j.def === true, 'signing in with the default password says a new one must be chosen');
+      const D1 = await login('deepika', 'emp123'), me = (await D1.state()).E.find(e => e.id === D1.id);
+      let r1 = await D1.sync({ E: { up: [Object.assign({}, me, { _pw: 'emp123', _cur: 'emp123' })], del: [] } }); ok(r1.msgs.some(m => /different/.test(m)), 'the new password must differ from the one given');
+      r1 = await D1.sync({ E: { up: [Object.assign({}, me, { _pw: 'Deep2026x', _cur: 'wrong' })], del: [] } }); ok(r1.msgs.some(m => /current password is wrong/.test(m)), 'the current password is checked');
+      r1 = await D1.sync({ E: { up: [Object.assign({}, me, { _pw: 'Deep2026x', _cur: 'emp123' })], del: [] } }); ok(!r1.msgs.length, 'the person sets their own password');
+      x = await raw('deepika', 'emp123'); ok(!x.ok, 'the given password no longer works');
+      x = await raw('deepika', 'Deep2026x'); ok(x.ok && x.j.def === false, 'the new password works and no further change is asked');
+      const S0 = await A.state(); await A.sync({ E: { up: [Object.assign({}, S0.E.find(e => e.u === 'deepika'), { _pw: 'Reset123' })], del: [] } });
+      x = await raw('deepika', 'Reset123'); ok(x.ok && x.j.def === true, 'after Admin resets it, the person must choose a new password again'); }
+    { const st0 = await A.state(), vp = st0.E.find(e => e.u === 'sriharsha'); ok(vp.rt === 'VP' && vp.desig === 'Vice President', 'Sri Harsha is VP – Vice President'); }
     console.log('Departments');
     ok(Array.isArray(s.DPT) && s.DPT.some(d => d.n === 'Development') && s.DPT.some(d => d.n === 'Training'), 'every database starts with a department list (including Training)');
     let r = await H.sync(up('DPT', { id: 'dx', n: 'Research', head: L.id, d: 'R&D' })); ok(!r.msgs.length && r.state.DPT.some(d => d.n === 'Research' && d.head === L.id), 'HR can add a department with a head');

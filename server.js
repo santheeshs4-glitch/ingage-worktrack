@@ -312,7 +312,7 @@ function applyPatch(u, P) {
       if (raw._pw) {
         const pw = String(raw._pw);
         if (pw.length < 6) return deny('Password must be at least 6 characters.');
-        if (self) { const a = DB.auth[id]; if (!a || !same(mkHash(raw._cur || '', a.salt), a.hash)) return deny('Your current password is wrong.'); }
+        if (self) { const a = DB.auth[id]; if (!a || !same(mkHash(raw._cur || '', a.salt), a.hash)) return deny('Your current password is wrong.'); if (same(mkHash(pw, a.salt), a.hash)) return deny('Choose a new password that is different from the current one.'); }
         setPw(id, pw.slice(0, 100), !self); ch = true;
       }
       if ('rt' in inc) inc.rt = String(inc.rt || '').slice(0, 40);
