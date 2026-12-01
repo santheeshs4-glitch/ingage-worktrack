@@ -7,7 +7,18 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const PORT = +process.env.PORT || 3000, HOST = process.env.HOST || '0.0.0.0';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA, 'db.json'), HTML = path.join(__dirname, 'index.html');
-const PG_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '', PGM = !!PG_URL, NODB = !!process.env.VERCEL && !PGM; /* NODB: on Vercel but no database connected yet */ /* Postgres mode: data lives in the database, not in data/db.json */
+/* the database address: DATABASE_URL, or what the Supabase / Vercel Postgres integrations add – a full URL, or else its parts */
+function pgAddress() {
+  const e = process.env;
+  for (const k of ['DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_PRISMA_URL', 'POSTGRES_URL_NON_POOLING']) if (e[k]) return e[k];
+  if (e.POSTGRES_PASSWORD && (e.POSTGRES_POOLER_HOST || e.POSTGRES_HOST)) {
+    const pool = !!e.POSTGRES_POOLER_HOST, host = pool ? e.POSTGRES_POOLER_HOST : e.POSTGRES_HOST, ref = e.SUPABASE_PROJECT_REF || '';
+    let user = e.POSTGRES_USER || 'postgres'; if (pool && ref && !user.includes('.')) user += '.' + ref; /* Supabase's pooler expects postgres.<project ref> */
+    return 'postgres://' + encodeURIComponent(user) + ':' + encodeURIComponent(e.POSTGRES_PASSWORD) + '@' + host + ':' + (e.POSTGRES_PORT || (pool ? 6543 : 5432)) + '/' + (e.POSTGRES_DATABASE || 'postgres');
+  }
+  return '';
+}
+const PG_URL = pgAddress(), PGM = !!PG_URL, NODB = !!process.env.VERCEL && !PGM; /* NODB: on Vercel but no database connected yet */ /* Postgres mode: data lives in the database, not in data/db.json */
 const MAX_BODY = 30 * 1024 * 1024, SECURE = process.env.COOKIE_SECURE === '1' || !!process.env.VERCEL;
 const DEMO = process.argv.includes('--demo') || process.env.DEMO === '1';
 const MEET_URL = (process.env.MEET_URL || 'https://meet.jit.si/').replace(/\/?$/, '/'); /* base address for the video rooms created for calls and meetings */
@@ -710,7 +721,8 @@ async function handle(req, res) {
     console.error(e); try { send(res, 500, { error: 'Something went wrong on the server.' }); } catch (_) {}
   }
 }
-module.exports = PGM ? pgHandler : NODB ? (req, res) => send(res, 503, { error: 'The database is not connected yet. In Vercel, add a Postgres database and set DATABASE_URL (see README).' }) : handle;
+module.exports = PGM ? pgHandler : NODB ? (req, res) => send(res, 503, { error: 'The database is not connected yet. In Vercel, add a Postgres database and set DATABASE_URL (see README).',
+  found: Object.keys(process.env).filter(k => /^(DATABASE_URL|POSTGRES_|SUPABASE_)/.test(k)).sort() /* names only, never values */ }) : handle;
 module.exports.DDL = DDL; /* used by scripts/import-to-postgres.js */
 if (require.main === module) {
 const server = http.createServer(PGM ? pgHandler : handle);
