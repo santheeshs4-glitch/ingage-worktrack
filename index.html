@@ -45,8 +45,11 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .rpb .rph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.rpb .tabs{margin:0 0 10px}.rpd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.rpd label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500}.rpd input{width:auto}
 .att2{display:inline-block;margin-top:3px;line-height:1.35}
 .coh{position:relative;display:inline-block}.cotip{display:none;position:absolute;right:0;bottom:calc(100% + 8px);z-index:30;min-width:220px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 28px rgba(15,30,60,.2);padding:10px 12px;font-size:12.5px;line-height:1.55;text-align:left;white-space:normal}.coh:hover .cotip,.coh:focus-within .cotip{display:block}
-.npt{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bd)}.npt button{padding:4px 10px;font-size:12px;border-radius:99px}.npt button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.lvb span{font-size:16px;line-height:1}.nplv .nph{background:color-mix(in srgb,var(--ac) 8%,var(--card))}
 .ccw{display:flex;gap:8px}.ccw input{flex:1}.ccl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.ccc{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:2px 4px 2px 2px;font-size:12.5px}.ccc .av{width:22px;height:22px;font-size:9px;margin:0}.ccc button{border:0;background:none;padding:0 6px;cursor:pointer;font-size:15px;line-height:1}
+.split>*,.cols>*,.c2>*,.c3>*{min-width:0}
+.orgw{overflow-x:auto;padding-bottom:4px}
+@media(max-width:600px){.top{flex-wrap:wrap}.top #q{order:9;flex:1 0 100%}.org ul{margin-left:8px;padding-left:10px}.orn{min-width:0;padding:7px 9px;gap:8px}.orn small{font-size:11px}.orc{font-size:11px;padding:1px 6px}}
 .lvt{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.lvt .lv{font-size:11px}.lvw{border-left:3px solid var(--wa);font-size:13px;line-height:1.45}.lvw>div+div{margin-top:6px}
 .lvform table{width:100%;border-collapse:collapse;margin:10px 0}.lvform th,.lvform td{border:1px solid var(--bd);padding:7px 10px;text-align:left;font-size:13.5px}.lvform th{width:34%;background:var(--bg)}.lvform .sig{display:flex;gap:18px;justify-content:space-between;margin-top:26px;font-size:13px}
 @media print{body *{visibility:hidden}.lvform,.lvform *{visibility:visible}.lvform{position:fixed;inset:0;padding:24px;background:#fff;color:#000}.noprint{display:none!important}}
@@ -99,7 +102,7 @@ input[type=time]{width:112px;padding:4px 6px}input[type=range]{padding:0}
 /* leave */
 .lbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}.lbc{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}.lbc b{font-size:28px}.lbc .bar{margin:10px 0 6px;height:8px}
 .pol li{margin:8px 0}.flowc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.flowc span.s{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 14px;font-weight:600}
-@media(max-width:1000px){.cols,.c2,.c3,.split{grid-template-columns:1fr}}
+@media(max-width:1000px){.cols,.c2,.c3,.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.app,.app.col{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:8px;position:static;height:auto;align-items:center}.brand{margin:0 10px 0 4px}.lgt small{display:none}.app.col .side span{display:inline}.app.col .lgt{display:block}.main{padding:16px}.top{padding:10px 14px;flex-wrap:wrap}}
 
 /* ---------- Login ---------- */
@@ -418,7 +421,7 @@ th{white-space:nowrap}.pcell{display:flex;align-items:center;gap:10px;min-width:
 <div class="app" id="app"><nav class="side"><div class="brand" id="brand"></div><div id="nav" style="display:contents"></div></nav>
 <div><div class="top"><button onclick="$('app').classList.toggle('col')" title="Menu">☰</button><input id="q" placeholder="Search tasks, employees..." oninput="q=this.value.toLowerCase();if(page!=='chat')render()"><div class="sp"></div><span id="nmc" class="nmc" onclick="go('meet')" title="Open Meetings"></span><button class="p" id="newb" onclick="pre=0;openAssign()">+ New Task</button>
 <button class="ico" id="thm" onclick="togTheme()" type="button"></button>
-<div class="bell" id="bellb" onclick="togNP()" title="Notifications" role="button" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="bg">0</b></div><span id="me" style="white-space:nowrap"></span><button onclick="logout()">Logout</button></div>
+<div class="bell lvb" id="lvbb" onclick="togLN()" title="Leave messages" role="button" aria-label="Leave messages" style="display:none"><span aria-hidden="true">🏖️</span><b id="lbg">0</b></div><div class="bell" id="bellb" onclick="togNP()" title="Notifications" role="button" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="bg">0</b></div><span id="me" style="white-space:nowrap"></span><button onclick="logout()">Logout</button></div>
 <div class="main" id="v"></div></div></div>
 <div id="md"></div><div id="ts" class="toast"></div><div id="np" class="np" style="display:none"></div><div id="pops" class="pops" aria-live="polite"></div>
 <script>
@@ -464,25 +467,31 @@ function fresh(){}
 function addN(to,tx,p,s,ty,k){D.N=D.N||[];D.N.unshift({id:nid(),to:+to,tx:tx,at:Date.now(),rd:0,p:p||"",s:s||"",ty:ty||"info",k:k||""});if(D.N.length>400)D.N.length=400;save()}
 function notify(to,tx,p,s,ty){if(+to&&+to!==uid)addN(to,tx,p,s,ty)}
 function myN(){return(D.N||[]).filter(function(n){return n.to==uid})}
-function unN(){return myN().filter(function(n){return!n.rd}).length}
+function isLvN(n){return n.p==="leave"||/leave|permission|comp-off/i.test(n.tx||"")}
+function lvMgr(){var r=cur().role;return r==="Admin"||r==="CEO"||r==="Manager"}
+function bellN(){var A=myN();return lvMgr()?A.filter(function(n){return!isLvN(n)}):A}
+function lvN(){return lvMgr()?myN().filter(isLvN):[]}
+function unN(){return bellN().filter(function(n){return!n.rd}).length}
+function unLv(){return lvN().filter(function(n){return!n.rd}).length}
 function hmOf(d){return("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function ago(t){var m=Math.floor((Date.now()-t)/6e4),d=new Date(t);return m<1?"just now":m<60?m+"m ago":ds(d)===dy(0)?Math.floor(m/60)+"h ago":ds(d).slice(5)+" "+hmOf(d)}
 function ctime(t){var d=new Date(t);return ds(d)===dy(0)?hmOf(d):ds(d).slice(5)}
-function updBadge(){var n=unN(),b=$("bg");if(n>(window._pn||0)&&!RM()){var bl=$("bellb");bl.classList.remove("wig");void bl.offsetWidth;bl.classList.add("wig")}window._pn=n;b.textContent=n;b.style.display=n?"":"none";if(npOpen)renderNP();updNav()}
+function updBadge(){var n=unN(),b=$("bg");if(n>(window._pn||0)&&!RM()){var bl=$("bellb");bl.classList.remove("wig");void bl.offsetWidth;bl.classList.add("wig")}window._pn=n;b.textContent=n;b.style.display=n?"":"none";var lw=$("lvbb"),lb=$("lbg");if(lw){lw.style.display=uid&&lvMgr()?"":"none";var m=unLv();lb.textContent=m;lb.style.display=m?"":"none"}if(npOpen)renderNP();updNav()}
 function updNav(){if(!uid){document.title="InGage Technologies – WorkTrack";return}var _u=myN().filter(function(n){return!n.rd&&n.ty!=="chat"}).length+unreadC();document.title=(_u?"("+_u+") ":"")+"InGage Technologies – WorkTrack";$("nav").innerHTML=navFor().map(function(n){return'<a class="'+(n[0]===page?'on':'')+'" onclick="go(\''+n[0]+'\')"><i>'+navIc(n)+'</i><span>'+n[1]+'</span>'+(n[0]==="chat"&&unreadC()?'<em class="nb">'+unreadC()+'</em>':'')+'</a>'}).join("")}
-function togNP(){npOpen=!npOpen;renderNP()}
-var npF="all";function isLvN(n){return n.p==="leave"||/leave|permission|comp-off/i.test(n.tx||"")}
-function setNpF(v){npF=v;renderNP()}
-function renderNP(){var el=$("np");if(!npOpen||!uid){el.style.display="none";return}var A=myN(),nl=A.filter(isLvN),L=(npF==="leave"?nl:npF==="other"?A.filter(function(n){return!isLvN(n)}):A).slice(0,40),pn=pend();el.style.display="block";
-el.innerHTML='<div class="nph"><b>Notifications</b><span><button class="sm" onclick="readAll()">Mark all read</button> <button class="sm" onclick="clrN()">Clear</button></span></div><div class="npt">'+[["all","All",A.filter(function(n){return!n.rd}).length],["leave","🏖️ Leave",nl.filter(function(n){return!n.rd}).length],["other","Other",A.filter(function(n){return!n.rd&&!isLvN(n)}).length]].map(function(x){return'<button class="'+(npF===x[0]?'on':'')+'" onclick="event.stopPropagation();setNpF(\''+x[0]+'\')">'+x[1]+(x[2]?' <span class="tn">'+x[2]+'</span>':'')+'</button>'}).join("")+'</div>'+(pn?'<div class="npa" onclick="goPend()">⚡ <b>'+pn+'</b> item(s) need your action <span>›</span></div>':'')+'<div class="npl">'+(L.map(function(n){return'<div class="npi'+(n.rd?'':' un')+'" onclick="openN(\''+n.id+'\')"><i>'+(NI[n.ty]||"🔔")+'</i><div><div>'+esc(n.tx)+'</div><small>'+ago(n.at)+'</small></div>'+(n.rd?'':'<span class="dot"></span>')+'</div>'}).join("")||'<div class="empty">'+(npF==="leave"?'No leave notifications.':'No notifications yet.')+'</div>')+'</div><div class="npf"><label><input type="checkbox" '+(snd?'checked':'')+' onchange="setSnd(this.checked)"> Sound</label><button class="sm" onclick="deskN()">Desktop alerts</button></div>'}
-function readAll(){myN().forEach(function(n){n.rd=1});save();updBadge()}
-function clrN(){D.N=(D.N||[]).filter(function(n){return n.to!=uid});save();updBadge()}
+var npM="all";
+function togNP(){npOpen=!(npOpen&&npM==="all");npM="all";renderNP()}
+function togLN(){npOpen=!(npOpen&&npM==="leave");npM="leave";renderNP()}
+function npSet(){return npM==="leave"?lvN():bellN()}
+function renderNP(){var el=$("np");if(!npOpen||!uid){el.style.display="none";return}var lv=npM==="leave",L=npSet().slice(0,60),pl=pendA().length+pendP().length,pn=lv?pl:pend()-(lvMgr()?pl:0);el.style.display="block";el.classList.toggle("nplv",lv);
+el.innerHTML='<div class="nph"><b>'+(lv?'🏖️ Leave messages':'Notifications')+'</b><span><button class="sm" onclick="readAll()">Mark all read</button> <button class="sm" onclick="clrN()">Clear</button></span></div>'+(pn?'<div class="npa" onclick="'+(lv?'npOpen=false;renderNP();lt=\'appr\';go(\'leave\')':'goPend()')+'">⚡ <b>'+pn+'</b> '+(lv?'leave / permission request(s) waiting for you':'item(s) need your action')+' <span>›</span></div>':'')+'<div class="npl">'+(L.map(function(n){return'<div class="npi'+(n.rd?'':' un')+'" onclick="openN(\''+n.id+'\')"><i>'+(NI[n.ty]||"🔔")+'</i><div><div>'+esc(n.tx)+'</div><small>'+ago(n.at)+'</small></div>'+(n.rd?'':'<span class="dot"></span>')+'</div>'}).join("")||'<div class="empty">'+(lv?'No leave messages.':'No notifications yet.')+'</div>')+'</div>'+(lv?'<div class="npf"><button class="sm" onclick="npOpen=false;renderNP();lt=\'appr\';go(\'leave\')">Open leave approvals ›</button></div>':'<div class="npf"><label><input type="checkbox" '+(snd?'checked':'')+' onchange="setSnd(this.checked)"> Sound</label><button class="sm" onclick="deskN()">Desktop alerts</button></div>')}
+function readAll(){npSet().forEach(function(n){n.rd=1});save();updBadge()}
+function clrN(){var ids={};npSet().forEach(function(n){ids[n.id]=1});D.N=(D.N||[]).filter(function(n){return!ids[n.id]});save();updBadge()}
 function openN(id){var n=myN().filter(function(x){return x.id===id})[0];if(!n)return;n.rd=1;save();npOpen=false;renderNP();updBadge();navTo(n.p,n.s)}
 function goPend(){npOpen=false;renderNP();bell()}
 function setSnd(v){snd=v;try{localStorage.setItem("ing4_snd",v?"1":"0")}catch(e){}}
 function deskN(){try{if(!window.Notification)return toast("Desktop alerts are not supported in this browser.");Notification.requestPermission().then(function(p){toast(p==="granted"?"Desktop alerts enabled":"Desktop alerts are blocked in browser settings")})}catch(e){}}
 function navTo(p,s){if(typeof s==="string"&&s.indexOf("ap:")===0){go(p);var _t=tk(+s.slice(3));if(_t)tView(_t.id);else toast("Open the task list to see this request.");return}if(p==="__np"){npOpen=true;renderNP();return}if(!p)return;if(p==="leave"&&s)lt=s;if(p==="chat"&&s){cc=s;cV=""}go(p)}
-document.addEventListener("click",function(e){if(!npOpen)return;var p=e.composedPath?e.composedPath():[];if(p.indexOf($("np"))>-1||p.indexOf($("bellb"))>-1)return;npOpen=false;renderNP()});
+document.addEventListener("click",function(e){if(!npOpen)return;var p=e.composedPath?e.composedPath():[];if(p.indexOf($("np"))>-1||p.indexOf($("bellb"))>-1||p.indexOf($("lvbb"))>-1)return;npOpen=false;renderNP()});
 function beep(k){if(!snd)return;try{if(k==="m")ringBurst(1);else if(k==="k")sndCall();else sndNote()}catch(e){}}
 function pop(ti,bd,p,s,ic,sk){var d=document.createElement("div");d.className="pop";d.innerHTML='<i>'+(ic||"🔔")+'</i><div class="pb"><b>'+esc(ti)+'</b><div>'+esc(bd)+'</div></div><button class="px" aria-label="Dismiss">×</button><u class="pt"></u>';
 var kill=function(){d.classList.add("out");setTimeout(function(){d.remove()},250)};d.onclick=function(e){kill();if(e.target.className!=="px")navTo(p,s)};
@@ -1212,12 +1221,9 @@ if(t.co){var c=coCalc(eid,used,pen);return{t:Object.assign({},t,{q:c.q}),used:us
 return{t:t,used:used,pen:pen,rem:t.q?t.q-used-pen:null}})}
 function lcls(s){return s==="Approved"?"Low":s==="Rejected"?"High":"Medium"}
 function setLt(v){lt=v;render()}
-function lvTabs(){var ap=pendA().length+pendP().length+coPend().length;if(isCEO())return [["appr","Approvals"+(ap?" ("+ap+")":"")],["hist","All History"],["lnot",lvNTab()],["pol","Leave Policy"]];if(isA())return [["appr","Approvals ("+ap+")"],["hist","All History"],["perm","Permissions"],["lnot",lvNTab()],["pol","Leave Policy"]];return [["bal","Leave Balance"],["apply","Apply Leave"],["perm","Permission"],["hist",(isCEO()||cur().role==="HR")?"All History":"My History"]].concat([["appr","Approvals"+(ap?" ("+ap+")":"")]]).concat([["lnot",lvNTab()],["pol","Leave Policy"]])}
-function lvNTab(){var n=myN().filter(function(x){return isLvN(x)&&!x.rd}).length;return"🔔 Notifications"+(n?" ("+n+")":"")}
-function lvNot(){var L=myN().filter(isLvN).slice(0,200);return'<div class="card"><div class="row" style="align-items:center;margin:0 0 10px"><h2 style="margin:0;flex:3">Leave notifications</h2>'+(L.some(function(n){return!n.rd})?'<button class="sm" onclick="lvNRead()">Mark all read</button>':'')+'</div>'+(L.map(function(n){return'<div class="npi'+(n.rd?'':' un')+'" onclick="openN(\''+n.id+'\')"><i>'+(NI[n.ty]||"🔔")+'</i><div><div>'+esc(n.tx)+'</div><small>'+ago(n.at)+'</small></div>'+(n.rd?'':'<span class="dot"></span>')+'</div>'}).join("")||'<div class="empty">No leave notifications yet. Applications, approvals, cover requests and CC updates appear here.</div>')+'</div>'}
-function lvNRead(){myN().filter(isLvN).forEach(function(n){n.rd=1});save();render();updBadge()}
+function lvTabs(){var ap=pendA().length+pendP().length+coPend().length;if(isCEO())return [["appr","Approvals"+(ap?" ("+ap+")":"")],["hist","All History"],["pol","Leave Policy"]];if(isA())return [["appr","Approvals ("+ap+")"],["hist","All History"],["perm","Permissions"],["pol","Leave Policy"]];return [["bal","Leave Balance"],["apply","Apply Leave"],["perm","Permission"],["hist",(isCEO()||cur().role==="HR")?"All History":"My History"]].concat([["appr","Approvals"+(ap?" ("+ap+")":"")]]).concat([["pol","Leave Policy"]])}
 function pgLeave(){var T=lvTabs();if(!T.some(function(t){return t[0]===lt}))lt=T[0][0];
-return ph("Leave Management","Balance, applications, approvals, history and policy.")+tabs(T.map(function(t){return[t[0],t[1]]}),lt,"setLt")+({bal:lvBal,apply:lvApply,perm:lvPerm,hist:lvHist,appr:lvAppr,lnot:lvNot,pol:lvPol})[lt]()}
+return ph("Leave Management","Balance, applications, approvals, history and policy.")+tabs(T.map(function(t){return[t[0],t[1]]}),lt,"setLt")+({bal:lvBal,apply:lvApply,perm:lvPerm,hist:lvHist,appr:lvAppr,pol:lvPol})[lt]()}
 function lvBal(){var B=bal(uid),tot=0,used=0,pen=0;B.forEach(function(b){if(b.t.q&&!b.co){tot+=b.t.q;used+=b.used;pen+=b.pen}});
 return kp([["Total entitlement",tot,"Days per year","#1d5fe0","📅"],["Used",used,"Approved leave","#16a34a","✔"],["Pending",pen,"Awaiting approval","#f59e0b","⏳"],["Available",tot-used-pen,"Days left","#8db700","🌴"]])+
 '<div class="lbg">'+B.map(function(b){var q=b.t.q;return '<div class="lbc"><small>'+esc(b.t.n)+(b.co?' 🔄':'')+'</small><br>'+(q||b.co?'<b>'+b.rem+'</b><small> / '+q+' days '+(b.co?'earned':'left')+'</small><div class="bar"><i style="width:'+(q?Math.min(100,Math.round((b.used+b.pen)/q*100)):0)+'%;background:'+(b.rem<=1?"var(--er)":"var(--ac)")+'"></i></div><small>Used '+b.used+' · Pending '+b.pen+'</small>':'<b>'+b.used+'</b><small> day(s) taken</small><div class="bar"><i style="width:0"></i></div><small>No limit · unpaid</small>')+'</div>'}).join("")+'</div><div class="card"><div class="ap" style="border:0"><span><b>Need time off?</b><br><small>Your alternative employee accepts first, then an Admin, a Manager or the CEO approves.</small></span><button class="p" onclick="setLt(\'apply\')">Apply for leave</button></div></div>'+coCard()+permCard()+lvCover()}
@@ -1384,7 +1390,7 @@ function orgTops(){var E=allAct().filter(function(e){return e.role!=="Admin"});r
 function orgTree(roots){var E=allAct().filter(function(e){return e.role!=="Admin"}),seen={};
 var node=function(e){if(seen[e.id])return"";seen[e.id]=1;var k=E.filter(function(x){return x.mgr==e.id&&x.id!==e.id}).sort(function(a,b){return rankOf(a)-rankOf(b)||a.name.localeCompare(b.name)}),ot=openT(e).length;
 return'<li><div class="orn" role="button" tabindex="0" onclick="pCard('+e.id+')" onkeydown="if(event.key===\'Enter\')pCard('+e.id+')">'+avOn(e)+'<div><b>'+esc(e.name)+'</b><small>'+esc(rtl(e))+(e.dept?' · '+esc(e.dept):'')+' · '+(e.mode||"Onsite")+'</small></div><span class="orc" title="Direct reports · open tasks">'+(k.length?k.length+' 👥 · ':'')+ot+' open</span></div>'+(k.length?'<ul>'+k.map(node).join("")+'</ul>':'')+'</li>'};
-return'<ul class="org">'+roots.map(node).join("")+'</ul>'}
+return'<div class="orgw"><ul class="org">'+roots.map(node).join("")+'</ul></div>'}
 function orgAdm(){var ad=allAct().filter(function(e){return e.role==="Admin"});return ad.length?'<small class="mu" style="display:block;margin-top:10px">System administration (not part of the reporting line): '+ad.map(function(e){return esc(e.name)}).join(", ")+'</small>':''}
 /* ---------- Roles & access ---------- */
 function pgRoles(){var E=allAct(),n=function(f){return E.filter(f).length};
