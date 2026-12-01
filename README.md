@@ -191,3 +191,8 @@ Notes for Vercel
 - **Check out:** hovering **Check out** shows when you checked in, the hours so far and when office time ends. Checking out before the end of office time asks for confirmation first (it is marked *Left early*).
 - **Leave messages for Managers, Admin and the CEO:** they get leave messages (applications, cover requests, approvals, CC updates) in a separate **🏖️ leave inbox** next to the 🔔 bell, with its own unread count and a shortcut to the requests waiting for them. Those messages are not mixed into their bell. Everyone else sees their leave updates in the normal bell.
 - **CC on leave (like email):** when applying, add up to 10 people under **CC – also inform**. They get a copy of the application and of the decision (approved, rejected, cancelled) and see the request in their leave history, marked "you are in CC". Only the applicant sets CC.
+
+## Print and save as PDF
+- Every page has a **🖨 Print / PDF** button next to its title (or press Ctrl+P). In the print window choose **Save as PDF** to get a PDF.
+- The printout shows only the page content on A4: the ingage logo, the page name, and "Printed <date> by <name>" at the top; no menu, top bar or buttons; tables print in full and rows are not split across pages.
+- When a pop-up is open (payslip, leave form, meeting details …), only that pop-up is printed. The payslip and the leave form have their own **🖨 Print / PDF** button.
