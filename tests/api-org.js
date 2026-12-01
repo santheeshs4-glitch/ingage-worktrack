@@ -57,6 +57,28 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
     ok(r.msgs.length && !r.state.E.some(e => e.id === 777005), 'the password must be at least 6 characters');
     r = await H.sync(up('E', { id: 777006, _pw: 'Start123', name: 'Custom Title', u: 'customt', role: 'Employee', rt: 'Lab Assistant', mgr: s.E.find(e => e.u === 'abishek').id, dept: 'Robotics Lab' }));
     const ct = r.state.E.find(e => e.id === 777006); ok(ct && ct.rt === 'Lab Assistant' && ct.dept === 'Robotics Lab' && ct.role === 'Employee', 'a typed role title and department are kept (access level stays as chosen)');
+    console.log('Work mode changes are saved (not only notified)');
+    { let st = await L.state(), mem = st.E.find(e => e.id === O.id);
+      r = await L.sync({ E: { up: [Object.assign({}, mem, { mode: 'Remote' })], del: [] }, N: { up: [{ id: 'nm1', to: O.id, tx: 'Abishek set your work mode to Remote', at: Date.now(), rd: 0, p: 'prof', s: '', ty: 'info' }], del: [] } });
+      ok(!r.msgs.length && r.state.E.find(e => e.id === O.id).mode === 'Remote', 'a team lead changes a team member\'s work mode and it is saved');
+      r = await L.sync({ E: { up: [Object.assign({}, r.state.E.find(e => e.id === O.id), { name: 'Hacked', role: 'Admin', work: 'Lab work' })], del: [] } }); const o2 = r.state.E.find(e => e.id === O.id);
+      ok(o2.name !== 'Hacked' && o2.role === 'Employee' && o2.work === 'Lab work', 'the lead can change only work mode and work focus');
+      st = await H.state(); const babu = st.E.find(e => e.u === 'babu');
+      r = await H.sync({ E: { up: [Object.assign({}, babu, { mode: 'Hybrid' })], del: [] } }); ok(r.state.E.find(e => e.u === 'babu').mode === 'Hybrid', 'HR can change a manager\'s work mode');
+      r = await B.sync({ E: { up: [Object.assign({}, r.state.E.find(e => e.id === O.id), { mode: 'Onsite' })], del: [] } }); ok(r.msgs.length && r.state.E.find(e => e.id === O.id).mode === 'Remote', "a lead can't change the work mode of someone outside their team");
+      r = await L.sync({ E: { up: [Object.assign({}, r.state.E.find(e => e.id === O.id), { mode: 'Moon' })], del: [] } }); ok(r.state.E.find(e => e.id === O.id).mode === 'Remote', 'unknown work modes are ignored'); }
+    console.log('Staying signed in');
+    { const lr = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u: 'pooja', p: 'emp123' }) });
+      ok(/Max-Age=86400/.test(lr.headers.get('set-cookie') || ''), 'without "Remember me" the sign-in still survives closing the browser (1 day)');
+      const lr2 = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u: 'pooja', p: 'emp123', remember: true }) });
+      ok(/Max-Age=2592000/.test(lr2.headers.get('set-cookie') || ''), 'with "Remember me" it lasts 30 days'); }
+    console.log('Any file type can be shared');
+    { const EXE = 'data:application/x-msdownload;base64,' + Buffer.from('MZ fake program').toString('base64'), HTM = 'data:text/html;base64,' + Buffer.from('<h1>hi</h1>').toString('base64');
+      r = await E.sync({ C: { up: [{ id: 'dm-x', t: 'dm', m: [E.id, O.id], by: E.id, msgs: [{ id: 'mx', by: E.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'setup.exe', ty: 'application/x-msdownload', sz: 15, d: EXE }, { id: 'f2', n: 'page.html', ty: 'text/html', sz: 11, d: HTM }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });
+      const fl = ((r.state.C || []).find(c => c.id === 'dm-x') || { msgs: [{ fl: [] }] }).msgs[0].fl;
+      ok(fl.length === 2 && fl.every(f => /^\/api\/file\//.test(f.u)), '.exe and .html files are accepted and stored');
+      const ck = (await (await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u: 'pooja', p: 'emp123' }) })).headers.get('set-cookie') || '').split(';')[0];
+      const fx = await fetch(base + fl[0].u, { headers: { cookie: ck } }); ok(fx.status === 200 && /attachment/.test(fx.headers.get('content-disposition')) && fx.headers.get('content-type') === 'application/octet-stream', 'the .exe is only ever downloaded, never run in the site'); }
     console.log('Projects and daily tasks');
     r = await L.sync(up('PJ', { n: 'Course build', d: 'x', due: '', dept: 'Training', mem: [] })); ok(r.state.PJ.find(p => p.n === 'Course build').dept === 'Training', 'a project keeps its department');
     r = await L.sync(up('T', { id: 990001, kind: 'd', title: 'Daily stand-up notes', project: 'Daily tasks', emp: E.id, by: L.id, pri: 'Low', due: '2099-01-01', st: 'Pending', pr: 0, hrs: 1, inst: '', fl: [], dl: [], note: '', rr: '', rej: '', ev: {} }));

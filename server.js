@@ -308,7 +308,10 @@ function applyPatch(u, P) {
         s.E.push(e); setPw(id, String(raw._pw).slice(0, 100), true); ch = true; return;
       }
       const hrEdit = !isAdmin && !self && hr && HR_ROLES.includes(ex.role);
-      if (!isAdmin && !self && !hrEdit) return deny("You can't edit this person.");
+      const teamEdit = !isAdmin && !self && !hrEdit && ex.role !== 'Admin' && (hr || (boss && mine.includes(id)));
+      if (!isAdmin && !self && !hrEdit && !teamEdit) return deny("You can't edit this person.");
+      if ('mode' in raw && !['Onsite', 'Remote', 'Hybrid'].includes(raw.mode)) raw.mode = ex.mode || 'Onsite';
+      if (teamEdit) { ['mode', 'work'].forEach(k => { if (k in raw && raw[k] !== ex[k]) { ex[k] = String(raw[k]).slice(0, 200); ch = true; } }); return; } /* only work mode and work focus */
       const inc = strip(raw); inc.id = id; if (ex.pv) inc.pv = ex.pv; else delete inc.pv; /* the photo version is set only by /api/photo */
       if (raw._pw) {
         const pw = String(raw._pw);
@@ -600,7 +603,7 @@ function body(req) {
     if (b !== undefined) { try { return Promise.resolve(Buffer.isBuffer(b) ? JSON.parse(b.toString() || '{}') : typeof b === 'string' ? JSON.parse(b || '{}') : (b || {})); } catch (e) { return Promise.reject({ code: 400, msg: 'Bad request.' }); } } }
   return new Promise((ok, no) => { let n = 0; const c = []; req.on('data', d => { n += d.length; if (n > MAX_BODY) { no({ code: 413, msg: 'That is too large to save. Try smaller files.' }); req.destroy(); } else c.push(d); });
   req.on('end', () => { try { ok(JSON.parse(Buffer.concat(c).toString() || '{}')); } catch (e) { no({ code: 400, msg: 'Bad request.' }); } }); req.on('error', () => no({ code: 400, msg: 'Bad request.' })); }); }
-const cookie = (v, remember) => 'sid=' + v + '; HttpOnly; SameSite=Lax; Path=/' + (SECURE ? '; Secure' : '') + (v ? (remember ? '; Max-Age=' + 30 * 86400 : '') : '; Max-Age=0');
+const cookie = (v, remember) => 'sid=' + v + '; HttpOnly; SameSite=Lax; Path=/' + (SECURE ? '; Secure' : '') + (v ? '; Max-Age=' + (remember ? 30 : 1) * 86400 : '; Max-Age=0');
 
 async function handle(req, res) {
   try {
