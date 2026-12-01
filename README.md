@@ -193,6 +193,6 @@ Notes for Vercel
 - **CC on leave (like email):** when applying, add up to 10 people under **CC – also inform**. They get a copy of the application and of the decision (approved, rejected, cancelled) and see the request in their leave history, marked "you are in CC". Only the applicant sets CC.
 
 ## Print and save as PDF
-- Every page has a **🖨 Print / PDF** button next to its title (or press Ctrl+P). In the print window choose **Save as PDF** to get a PDF.
+- Press **Ctrl+P** on any page to print it; in the print window choose **Save as PDF** to get a PDF.
 - The printout shows only the page content on A4: the ingage logo, the page name, and "Printed <date> by <name>" at the top; no menu, top bar or buttons; tables print in full and rows are not split across pages.
 - When a pop-up is open (payslip, leave form, meeting details …), only that pop-up is printed. The payslip and the leave form have their own **🖨 Print / PDF** button.
