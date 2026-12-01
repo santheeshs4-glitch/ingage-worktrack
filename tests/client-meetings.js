@@ -16,10 +16,12 @@ let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c 
     console.log('Schedule');
     const ab = babu.run('D.E.filter(function(e){return e.u=="abinesh"})[0].id'), mad = babu.run('D.E.filter(function(e){return e.u=="madhan"})[0].id');
     const startAt = Date.now() + 8 * 60000, sd = new Date(startAt), p2 = x => ('0' + x).slice(-2), D0 = sd.getFullYear() + '-' + p2(sd.getMonth() + 1) + '-' + p2(sd.getDate()), T0 = p2(sd.getHours()) + ':' + p2(sd.getMinutes());
-    babu.run('openMeet()'); babu.val('mt_t', 'Daily stand-up'); babu.val('mt_d', D0); babu.val('mt_tm', T0); babu.val('mt_du', '30'); babu.val('mt_lk', ''); babu.val('mt_n', 'Status round'); babu.ctx.__pick = [ab, mad];
+    babu.run('openMeet()'); babu.val('mt_t', 'Daily stand-up'); babu.val('mt_d', D0); babu.val('mt_tm', T0); babu.val('mt_du', '30'); babu.val('mt_g', 'meet.google.com/ABC-defg-hij'); babu.val('mt_n', 'Status round'); babu.ctx.__pick = [ab, mad];
     babu.run('saveMeet()'); await babu.settle();
     let M = babu.run('D.M'); ok(M.length === 1 && M[0].t === 'Daily stand-up' && M[0].inv.length === 2, 'meeting saved on the server with 2 invitees');
-    ok(/^https:\/\/meet\.jit\.si\//.test(M[0].link), 'a video-room link is created when none is pasted');
+    ok(M[0].link === 'https://meet.google.com/abc-defg-hij', 'the Google Meet link is saved (https:// added, tidied)');
+    ok(babu.run('gmNorm("https://zoom.us/j/123")') === '' && babu.run('gmNorm("meet.google.com/xyz-abcd-efg?authuser=0")') === 'https://meet.google.com/xyz-abcd-efg', 'only Google Meet links are accepted as Google Meet');
+    ok(babu.run('mKind("")') === 'inp' && babu.run('mKind("https://meet.google.com/a-b-c")') === 'gm' && babu.run('mKind("https://teams.microsoft.com/x")') === 'oth', 'meetings are recognised as Google Meet, in person or other link');
     ok(babu.el('v').innerHTML.includes('Daily stand-up'), 'Meetings page lists it');
     const mid = M[0].id;
     const abn = makeClient(0); await abn.login('abinesh', 'emp123');
@@ -107,7 +109,7 @@ let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c 
     const lv = makeClient(0), org = makeClient(0); await lv.login('abinesh', 'emp123'); await org.login('babu', 'manager123');
     ok(lv.st.es && lv.st.es.u === '/api/stream', 'opens the live connection after sign-in');
     const lvId = lv.run('uid'), n0 = lv.run('D.M.length'), soon = new Date(Date.now() + 3 * 3600e3), pp = x => ('0' + x).slice(-2);
-    org.run('openMeet()'); org.val('mt_t', 'Live push'); org.val('mt_d', soon.getFullYear() + '-' + pp(soon.getMonth() + 1) + '-' + pp(soon.getDate())); org.val('mt_tm', pp(soon.getHours()) + ':' + pp(soon.getMinutes())); org.val('mt_du', '30'); org.val('mt_lk', ''); org.val('mt_n', ''); org.ctx.__pick = [lvId]; org.run('saveMeet()'); await org.settle();
+    org.run('openMeet()'); org.val('mt_t', 'Live push'); org.val('mt_d', soon.getFullYear() + '-' + pp(soon.getMonth() + 1) + '-' + pp(soon.getDate())); org.val('mt_tm', pp(soon.getHours()) + ':' + pp(soon.getMinutes())); org.val('mt_du', '30'); org.val('mt_g', 'https://meet.google.com/live-push-now'); org.val('mt_n', ''); org.ctx.__pick = [lvId]; org.run('saveMeet()'); await org.settle();
     lv.st.es.l.v(); await sleep(350); ok(lv.run('D.M.length') === n0 + 1, 'a server “changed” message makes the page fetch at once (no waiting for a timer)');
     const mm = lv.run('D.M.filter(function(m){return m.t=="Live push"})[0]'), startMs = new Date(mm.d + 'T' + mm.tm + ':00').getTime();
     lv.st.off = startMs - Date.now() + 5000; lv.st.es.l.tick(); ok(lv.run('ringId') === mm.id, 'the server’s minute tick starts the meeting ring (works even when timers are throttled)');
