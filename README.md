@@ -63,7 +63,7 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 
 ## Holidays & Compensatory Off
 - **Holidays** page (all roles): Year view (12 coloured mini calendars with holiday names, any year, Print button; HR can copy fixed-date holidays to a new year), Month view and List. Holidays are red, restricted holidays amber, and the leave of the selected person is coloured by type. Only HR can add, edit or remove holidays and restricted holidays.
-- **Compensatory Off** is a leave type. Employees claim it under *Leave > Leave Balance* (worked on a holiday/Sunday), a manager/Admin/HR approves it (never your own claim), then it can be taken as leave within 90 days. Approvers can also grant it directly under *Leave > Approvals*.
+- **Compensatory Off** is a leave type. Employees claim it under *Leave > Leave Balance* (worked on a holiday or weekend), a manager/Admin/HR approves it (never your own claim), then it can be taken as leave within 90 days. Approvers can also grant it directly under *Leave > Approvals*.
 
 ## Projects & tasks: assigning, editing, hold, filters
 - **Assign by team.** *+ New Task* shows everyone in your scope grouped by team (department). Click a team chip (e.g. **Development**) to select the whole team, tick **Team members only** to leave out leads, tick a few people, or pick one person. Each person gets their own copy and a notification. When you assign, a **"Task assigned successfully"** pop-up says who got it (e.g. *everyone in your team (11 people)*, *2 of 11 in Development*).
@@ -176,3 +176,15 @@ Notes for Vercel
 ## Files and self-assigned work
 - **Any file type** can be shared (Word, PDF, images, HTML, EXE, ZIP …, up to 2 MB; use a Drive link for bigger files). Program and web files (.exe, .html, .js, .bat …) are marked **⚠ download only**: they are never opened inside the site.
 - **Self-assigned work** can be changed after sending it: **✎ Edit** while it waits for approval (also on *All Employees' Tasks* for your own work), or **✎ Edit / ↻ Resubmit** after it was rejected. The approver is told about the change.
+
+## Office time and company leave policy
+- **Office time 10:00 – 19:00**, **Saturday and Sunday** are the weekly holidays (leave, attendance and salary count Monday–Friday). Checking in after 10:00 shows **Late**; checking out before 19:00 shows **Left early** (not for on-duty days). Admin can change the office time with the leave policy.
+- **Planned leave** (Casual, Earned – personal work, bank visits, vacations) must be applied **at least 3 days in advance**. Anything later is **unplanned**: the form warns and the person must tick "I understand … will be deducted".
+  - Unplanned leave on a **Monday** counts **Saturday, Sunday and Monday** (3 days for one Monday).
+  - **Same-day** personal leave is charged **at least 3 days**.
+  - The server works out the days and the deduction itself (it does not trust the browser) and uses Indian time.
+- **Sick leave**: the form reminds to call the reporting manager in the morning and confirm by email. Office staff hand in the **signed leave form within 2 working days** of returning; sick leave over **2 days** needs a **medical certificate**. HR, Admin, CEO and Managers tick **Form received / Certificate received** in *Leave → All History*. Approved sick leave whose paperwork is late is shown as *Not considered – Loss of Pay* and counted as loss of pay in the salary report.
+- **🖨 Form** on every leave prints a leave application form with signature lines (employee, reporting manager) for office staff.
+- **Remote staff**: leave without approval is not considered – a day marked absent without approved leave is Loss of Pay.
+- Approvals work as before: the alternative employee accepts, then an Admin, a Manager or the CEO approves (the CEO's approval was refused by the server before – fixed).
+- **Idle 30 minutes**: besides asking the person, the **reporting manager and HR get a notification** ("X has been idle on the Work Tracker for 30 minutes").

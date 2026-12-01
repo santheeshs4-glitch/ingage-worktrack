@@ -72,6 +72,28 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok(/Max-Age=86400/.test(lr.headers.get('set-cookie') || ''), 'without "Remember me" the sign-in still survives closing the browser (1 day)');
       const lr2 = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt' }, body: JSON.stringify({ u: 'pooja', p: 'emp123', remember: true }) });
       ok(/Max-Age=2592000/.test(lr2.headers.get('set-cookie') || ''), 'with "Remember me" it lasts 30 days'); }
+    console.log('Company leave policy');
+    { const pol = (await A.state()).pol;
+      ok(pol.start === '10:00' && pol.end === '19:00', 'office time is 10:00 – 19:00');
+      ok(JSON.stringify(pol.off) === '[0,6]', 'Saturday and Sunday are the weekly off');
+      ok(pol.notice === 3 && pol.sickCert === 2, 'planned leave needs 3 days notice; sick leave over 2 days needs a certificate');
+      const lid = Date.now(); let lr = await E.sync({ L: { up: [{ id: lid, emp: E.id, type: 'Sick Leave', from: '2099-03-02', to: '2099-03-05', days: 4, chg: 4, unpl: 0, reason: 'fever', st: 'Pending', at: '2099-03-02', by: 0, dat: '', note: '', alt: O.id, aS: 1, dS: 0 }], del: [] } });
+      let L0 = lr.state.L.find(x => x.id === lid);
+      lr = await C.sync({ L: { up: [Object.assign({}, L0, { dS: 1, st: 'Approved', by: C.id })], del: [] } }); ok(!lr.msgs.length && lr.state.L.find(x => x.id === lid).st === 'Approved', 'the CEO can approve leave (was refused by the server before)');
+      L0 = lr.state.L.find(x => x.id === lid);
+      lr = await H.sync({ L: { up: [Object.assign({}, L0, { frm: '2099-03-06', crt: '2099-03-06' })], del: [] } }); const L1 = lr.state.L.find(x => x.id === lid);
+      ok(L1.frm === '2099-03-06' && L1.crt === '2099-03-06', 'HR records the signed form and the medical certificate');
+      lr = await H.sync({ L: { up: [Object.assign({}, L1, { st: 'Rejected' })], del: [] } }); ok(lr.msgs.length && lr.state.L.find(x => x.id === lid).st === 'Approved', 'HR can record paperwork but not approve or reject');
+      lr = await E.sync({ L: { up: [Object.assign({}, L1, { frm: '', crt: '' })], del: [] } }); ok((await A.state()).L.find(x => x.id === lid).frm === '2099-03-06', "the employee can't change their own paperwork record");
+      const tdy = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+      lr = await O.sync({ L: { up: [{ id: lid + 1, emp: O.id, type: 'Casual Leave', from: tdy, to: tdy, days: 1, chg: 1, unpl: 0, reason: 'bank', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      let x1 = lr.state.L.find(x => x.id === lid + 1); ok(x1 && x1.unpl === 1 && x1.chg >= 3, 'same-day personal leave is unplanned and charged at least 3 days (the browser cannot send fewer)');
+      lr = await O.sync({ L: { up: [{ id: lid + 2, emp: O.id, type: 'Casual Leave', from: '2026-11-30', to: '2026-11-30', days: 1, chg: 1, reason: 'personal', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      x1 = lr.state.L.find(x => x.id === lid + 2); ok(x1 && x1.days === 1 && x1.chg === 3, 'unplanned leave on a Monday counts Saturday, Sunday and Monday (3 days)');
+      lr = await O.sync({ L: { up: [{ id: lid + 3, emp: O.id, type: 'Casual Leave', from: '2099-06-05', to: '2099-06-08', days: 9, chg: 1, reason: 'trip', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      x1 = lr.state.L.find(x => x.id === lid + 3); ok(x1 && x1.days === 2 && x1.chg === 2 && x1.unpl === 0, 'planned leave over a weekend counts only Mon–Fri (Fri + Mon = 2 days)');
+      lr = await O.sync({ L: { up: [{ id: lid + 4, emp: O.id, type: 'Sick Leave', from: tdy, to: tdy, reason: 'fever', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      x1 = lr.state.L.find(x => x.id === lid + 4); ok(x1 && x1.unpl === 0 && x1.chg === x1.days, 'same-day sick leave is not penalised'); }
     console.log('Any file type can be shared');
     { const EXE = 'data:application/x-msdownload;base64,' + Buffer.from('MZ fake program').toString('base64'), HTM = 'data:text/html;base64,' + Buffer.from('<h1>hi</h1>').toString('base64');
       r = await E.sync({ C: { up: [{ id: 'dm-x', t: 'dm', m: [E.id, O.id], by: E.id, msgs: [{ id: 'mx', by: E.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'setup.exe', ty: 'application/x-msdownload', sz: 15, d: EXE }, { id: 'f2', n: 'page.html', ty: 'text/html', sz: 11, d: HTM }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });

@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = process.env.TZ || 'Asia/Kolkata'; /* office dates and times are Indian time, also on servers that run in UTC (Vercel) */
 /* Work Tracker backend — Node 18+.  Run: node server.js  (no packages needed; data is saved in ./data)
    On Vercel (or anywhere files are not kept) set DATABASE_URL to a Postgres database and run "npm install" so the "pg" package is there. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -55,12 +56,12 @@ let DB;
 function seed() {
   const j = today();
   DB = { v: 1, auth: {}, sessions: {}, state: { E: [], T: [], A: {}, PJ: [], L: [], P: [], N: [], C: [], H: clone(HOLIDAYS), CO: [], M: [], K: [],
-    pol: { notice: 2, maxConsec: 5, sickCert: 3, types: [
+    pol: { notice: 3, maxConsec: 5, sickCert: 2, start: '10:00', end: '19:00', off: [0, 6], v2: 1, types: [
       { n: 'Casual Leave', q: 12, d: 'Planned personal leave. Apply in advance.' },
       { n: 'Sick Leave', q: 12, d: 'Illness or medical care. Certificate needed for long absences.' },
       { n: 'Earned Leave', q: 15, d: 'Planned vacation. Apply at least 7 days ahead.' },
       { n: 'Emergency Leave', q: 3, d: 'Urgent situations. Can be applied the same day.' },
-      { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or Sunday. Claim it in Leave, then take it as a day off within 90 days.' },
+      { n: 'Compensatory Off', q: 0, co: 1, d: 'Earned by working on a holiday or weekend. Claim it in Leave, then take it as a day off within 90 days.' },
       { n: 'Loss of Pay', q: 0, d: 'Unpaid leave when the balance is used up.' }] } } };
   const add = (id, name, u, role, mgr, dept, desig) => {
     DB.state.E.push({ id, name, dept, desig, email: u + '@ingage.in', phone: '', mode: 'Onsite', work: '', u, role, mgr, status: 'Active', joined: j });
@@ -153,6 +154,10 @@ function save(now) {
 }
 const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', 'Sales', 'HR', 'QA'];
 function ensureCols() { const st = DB.state;
+  /* once: the company leave policy (office 10 AM – 7 PM, Saturday + Sunday off, 3 days notice, certificate for sick leave over 2 days) */
+  if (st.pol && !st.pol.v2) { Object.assign(st.pol, { notice: 3, sickCert: 2, start: st.pol.start || '10:00', end: st.pol.end || '19:00', off: [0, 6], v2: 1 });
+    (st.pol.types || []).forEach(t => { if (t.co) t.d = 'Earned by working on a holiday or weekend. Claim it in Leave, then take it as a day off within 90 days.'; else if (t.n === 'Casual Leave') t.d = 'Planned personal leave (personal work, bank visits). Apply at least 3 days in advance.'; else if (t.n === 'Earned Leave') t.d = 'Planned vacation. Apply at least 3 days in advance.'; else if (t.n === 'Sick Leave') t.d = 'Call your reporting manager in the morning, then confirm by email. Over 2 days needs a medical certificate.'; });
+    DB.v = (DB.v || 0) + 1; }
   if (!Array.isArray(st.APR)) st.APR = []; if (!Array.isArray(st.SAL)) st.SAL = [];
   if (!Array.isArray(st.DPT)) { const names = DEPTS.slice(); (st.E || []).forEach(e => { if (e.dept && !names.includes(e.dept)) names.push(e.dept); }); st.DPT = names.map((n, i) => ({ id: 'd' + (i + 1), n, head: 0, d: '' })); DB.v = (DB.v || 0) + 1; } }
 function prepare() { ensureCols(); if (!DEMO && DB.state.E.length > 1) orgV2(); DB.pres = DB.pres || {}; if (!DEMO && !DB.seeded && DB.state.E.length <= 1) seedTeam(); if (!DEMO) ensureTeam2(); }
@@ -290,7 +295,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function applyPatch(u, P) {
   const s = S(), msgs = []; let ch = false;
   const deny = m => { if (!msgs.includes(m)) msgs.push(m); };
-  const isAdmin = u.role === 'Admin', hr = u.role === 'HR', boss = BOSS(u.role), mine = subs(u.id), approver = isAdmin || u.role === 'Manager';
+  const isAdmin = u.role === 'Admin', hr = u.role === 'HR', boss = BOSS(u.role), mine = subs(u.id), approver = isAdmin || u.role === 'Manager' || u.role === 'CEO';
   const list = (c, k) => ({ up: (P[c] && Array.isArray(P[c].up) ? P[c].up : []).filter(x => x && typeof x === 'object' && x[k] != null), del: P[c] && Array.isArray(P[c].del) ? P[c].del : [] });
   const put = (arr, k, inc) => { const i = arr.findIndex(x => x[k] == inc[k]); if (i < 0) { arr.push(inc); ch = true; } else if (!eq(arr[i], inc)) { arr[i] = inc; ch = true; } };
   const drop = (arr, k, key) => { const i = arr.findIndex(x => String(x[k]) === String(key)); if (i >= 0) { arr.splice(i, 1); ch = true; } };
@@ -420,15 +425,35 @@ function applyPatch(u, P) {
       if (s.T.some(t => t.project === k)) return deny('This project still has tasks. Delete or move them first.');
       drop(PJ, 'n', k); }); }
   /* leave & permission requests */
+  /* leave days and deductions are worked out here (company policy), never taken from the browser:
+     working days skip the weekly off; Casual/Earned leave with less than the notice period is unplanned;
+     unplanned leave starting on a Monday also counts the weekend before it; same-day unplanned leave is charged at least 3 days */
+  const pol = s.pol || {}, offs = Array.isArray(pol.off) ? pol.off : [0, 6], ymd = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+  const leaveCharge = l => {
+    if (!ymd(l.from) || !ymd(l.to) || l.to < l.from) return false;
+    let days = 0; for (let d = new Date(l.from + 'T00:00:00'), e = new Date(l.to + 'T00:00:00'); d <= e; d.setDate(d.getDate() + 1)) if (!offs.includes(d.getDay())) days++;
+    const on = today(), notice = pol.notice != null ? +pol.notice : 3, unpl = ['Casual Leave', 'Earned Leave'].includes(l.type) && Math.round((new Date(l.from + 'T00:00:00') - new Date(on + 'T00:00:00')) / 864e5) < notice;
+    let chg = days; if (unpl) { if (new Date(l.from + 'T00:00:00').getDay() === 1) chg = days + 2; if (l.from === on) chg = Math.max(chg, 3); }
+    l.days = days; l.chg = chg; l.unpl = unpl ? 1 : 0; return true;
+  };
   [['L', 'alt'], ['P', null]].forEach(([c, altk]) => {
     const arr = s[c], { up, del } = list(c, 'id');
     up.forEach(inc => {
       const ex = arr.find(x => x.id == inc.id);
-      if (!ex) { if (+inc.emp !== u.id) return deny('You can only apply for yourself.'); inc.st = 'Pending'; delete inc.dS; delete inc.aS; return put(arr, 'id', inc); }
+      if (!ex) { if (+inc.emp !== u.id) return deny('You can only apply for yourself.'); inc.st = 'Pending'; delete inc.dS; delete inc.aS;
+        if (altk) { delete inc.frm; delete inc.crt; if (!leaveCharge(inc)) return deny('Check the leave dates.'); }
+        return put(arr, 'id', inc); }
       const applicant = ex.emp === u.id, alt = altk && ex[altk] === u.id;
+      const paper = altk && (hr || approver) && ex.emp !== u.id && eq(Object.assign({}, ex, { frm: 0, crt: 0 }), Object.assign({}, inc, { frm: 0, crt: 0 }));
+      if (paper) { ex.frm = String(inc.frm || '').slice(0, 10); ex.crt = String(inc.crt || '').slice(0, 10); ch = true; return; }
       if (!applicant && !alt && !(approver && ex.emp !== u.id)) return deny("You can't change that request.");
       if (applicant && !isAdmin) { if (inc.st === 'Approved' && ex.st !== 'Approved' || inc.dS !== ex.dS || inc.aS !== ex.aS) return deny("You can't approve your own request."); }
       else if (alt && !approver) { if (inc.dS !== ex.dS) return deny('Only an approver can approve this.'); }
+      if (altk) { /* paperwork is recorded only by HR / approvers; the days charged follow the dates */
+        if (!(hr || approver) || ex.emp === u.id) { inc.frm = ex.frm; inc.crt = ex.crt; }
+        if (applicant && ex.st === 'Pending' && inc.st === 'Pending') { if (!leaveCharge(inc)) return deny('Check the leave dates.'); }
+        else { inc.from = ex.from; inc.to = ex.to; inc.type = ex.type; inc.days = ex.days; inc.chg = ex.chg; inc.unpl = ex.unpl; }
+        Object.keys(inc).forEach(k => { if (inc[k] === undefined) delete inc[k]; }); }
       inc.emp = ex.emp; put(arr, 'id', inc);
     });
     del.forEach(k => { const ex = arr.find(x => String(x.id) === String(k)); if (ex && (ex.emp === u.id || approver)) drop(arr, 'id', k); });
