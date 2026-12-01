@@ -187,4 +187,5 @@ Notes for Vercel
 - **🖨 Form** on every leave prints a leave application form with signature lines (employee, reporting manager) for office staff.
 - **Remote staff**: leave without approval is not considered – a day marked absent without approved leave is Loss of Pay.
 - Approvals work as before: the alternative employee accepts, then an Admin, a Manager or the CEO approves (the CEO's approval was refused by the server before – fixed).
-- **Idle 30 minutes**: besides asking the person, the **reporting manager and HR get a notification** ("X has been idle on the Work Tracker for 30 minutes").
+- **Breaks:** office time includes a **30-minute lunch** and a **30-minute tea break**. After checking in, use **🍱 Lunch** / **☕ Tea break** and **End break** when back. Break minutes are not counted as idle and do not trigger the idle reminder; the person is told when the break time is over, and minutes beyond it count as idle. Admin can change the minutes in the leave policy.
+- **Idle 30 minutes:** only the **employee** gets a notification and the "Are you still working?" reminder. Managers are not notified; they see *Active · Idle · Break* for their team in *Attendance → Team Attendance* (also in the attendance report).

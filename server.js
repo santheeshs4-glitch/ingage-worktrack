@@ -56,7 +56,7 @@ let DB;
 function seed() {
   const j = today();
   DB = { v: 1, auth: {}, sessions: {}, state: { E: [], T: [], A: {}, PJ: [], L: [], P: [], N: [], C: [], H: clone(HOLIDAYS), CO: [], M: [], K: [],
-    pol: { notice: 3, maxConsec: 5, sickCert: 2, start: '10:00', end: '19:00', off: [0, 6], v2: 1, types: [
+    pol: { notice: 3, maxConsec: 5, sickCert: 2, start: '10:00', end: '19:00', off: [0, 6], lunch: 30, tea: 30, v2: 1, types: [
       { n: 'Casual Leave', q: 12, d: 'Planned personal leave. Apply in advance.' },
       { n: 'Sick Leave', q: 12, d: 'Illness or medical care. Certificate needed for long absences.' },
       { n: 'Earned Leave', q: 15, d: 'Planned vacation. Apply at least 7 days ahead.' },
@@ -155,6 +155,7 @@ function save(now) {
 const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', 'Sales', 'HR', 'QA'];
 function ensureCols() { const st = DB.state;
   /* once: the company leave policy (office 10 AM – 7 PM, Saturday + Sunday off, 3 days notice, certificate for sick leave over 2 days) */
+  if (st.pol && st.pol.lunch == null) { st.pol.lunch = 30; st.pol.tea = 30; DB.v = (DB.v || 0) + 1; } /* 30 min lunch + 30 min tea break */
   if (st.pol && !st.pol.v2) { Object.assign(st.pol, { notice: 3, sickCert: 2, start: st.pol.start || '10:00', end: st.pol.end || '19:00', off: [0, 6], v2: 1 });
     (st.pol.types || []).forEach(t => { if (t.co) t.d = 'Earned by working on a holiday or weekend. Claim it in Leave, then take it as a day off within 90 days.'; else if (t.n === 'Casual Leave') t.d = 'Planned personal leave (personal work, bank visits). Apply at least 3 days in advance.'; else if (t.n === 'Earned Leave') t.d = 'Planned vacation. Apply at least 3 days in advance.'; else if (t.n === 'Sick Leave') t.d = 'Call your reporting manager in the morning, then confirm by email. Over 2 days needs a medical certificate.'; });
     DB.v = (DB.v || 0) + 1; }

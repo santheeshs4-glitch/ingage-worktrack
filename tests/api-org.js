@@ -77,6 +77,7 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok(pol.start === '10:00' && pol.end === '19:00', 'office time is 10:00 – 19:00');
       ok(JSON.stringify(pol.off) === '[0,6]', 'Saturday and Sunday are the weekly off');
       ok(pol.notice === 3 && pol.sickCert === 2, 'planned leave needs 3 days notice; sick leave over 2 days needs a certificate');
+      ok(pol.lunch === 30 && pol.tea === 30, 'breaks: 30 min lunch and 30 min tea');
       const lid = Date.now(); let lr = await E.sync({ L: { up: [{ id: lid, emp: E.id, type: 'Sick Leave', from: '2099-03-02', to: '2099-03-05', days: 4, chg: 4, unpl: 0, reason: 'fever', st: 'Pending', at: '2099-03-02', by: 0, dat: '', note: '', alt: O.id, aS: 1, dS: 0 }], del: [] } });
       let L0 = lr.state.L.find(x => x.id === lid);
       lr = await C.sync({ L: { up: [Object.assign({}, L0, { dS: 1, st: 'Approved', by: C.id })], del: [] } }); ok(!lr.msgs.length && lr.state.L.find(x => x.id === lid).st === 'Approved', 'the CEO can approve leave (was refused by the server before)');
