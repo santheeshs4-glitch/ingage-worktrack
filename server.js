@@ -56,7 +56,7 @@ let DB;
 function seed() {
   const j = today();
   DB = { v: 1, auth: {}, sessions: {}, state: { E: [], T: [], A: {}, PJ: [], L: [], P: [], N: [], C: [], H: clone(HOLIDAYS), CO: [], M: [], K: [],
-    pol: { notice: 3, maxConsec: 5, sickCert: 2, start: '10:00', end: '19:00', off: [0, 6], lunch: 30, tea: 30, v2: 1, types: [
+    pol: { notice: 3, maxConsec: 5, sickCert: 2, start: '10:00', end: '19:00', off: [0, 6], v2: 1, types: [
       { n: 'Casual Leave', q: 12, d: 'Planned personal leave. Apply in advance.' },
       { n: 'Sick Leave', q: 12, d: 'Illness or medical care. Certificate needed for long absences.' },
       { n: 'Earned Leave', q: 15, d: 'Planned vacation. Apply at least 7 days ahead.' },
@@ -155,7 +155,6 @@ function save(now) {
 const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', 'Sales', 'HR', 'QA'];
 function ensureCols() { const st = DB.state;
   /* once: the company leave policy (office 10 AM – 7 PM, Saturday + Sunday off, 3 days notice, certificate for sick leave over 2 days) */
-  if (st.pol && st.pol.lunch == null) { st.pol.lunch = 30; st.pol.tea = 30; DB.v = (DB.v || 0) + 1; } /* 30 min lunch + 30 min tea break */
   if (st.pol && !st.pol.v2) { Object.assign(st.pol, { notice: 3, sickCert: 2, start: st.pol.start || '10:00', end: st.pol.end || '19:00', off: [0, 6], v2: 1 });
     (st.pol.types || []).forEach(t => { if (t.co) t.d = 'Earned by working on a holiday or weekend. Claim it in Leave, then take it as a day off within 90 days.'; else if (t.n === 'Casual Leave') t.d = 'Planned personal leave (personal work, bank visits). Apply at least 3 days in advance.'; else if (t.n === 'Earned Leave') t.d = 'Planned vacation. Apply at least 3 days in advance.'; else if (t.n === 'Sick Leave') t.d = 'Call your reporting manager in the morning, then confirm by email. Over 2 days needs a medical certificate.'; });
     DB.v = (DB.v || 0) + 1; }
@@ -249,7 +248,7 @@ function view(u) {
   const s = S(), all = u.role !== 'Employee', A = {};
   if (all) Object.assign(A, s.A); else Object.keys(s.A).forEach(d => { if (s.A[d][u.id]) A[d] = { [u.id]: s.A[d][u.id] }; });
   return { E: s.E.map(strip), T: s.T, A, PJ: s.PJ, H: s.H || [], CO: (s.CO || []).filter(c => all || c.emp === u.id), pol: s.pol,
-    L: s.L.filter(l => all || l.emp === u.id || l.alt === u.id), M: (s.M || []).filter(m => m.by === u.id || (m.inv || []).includes(u.id)), K: (s.K || []).filter(k => k.by === u.id || (k.to || []).includes(u.id)), P: s.P.filter(p => all || p.emp === u.id),
+    L: s.L.filter(l => all || l.emp === u.id || l.alt === u.id || (Array.isArray(l.cc) && l.cc.includes(u.id))), M: (s.M || []).filter(m => m.by === u.id || (m.inv || []).includes(u.id)), K: (s.K || []).filter(k => k.by === u.id || (k.to || []).includes(u.id)), P: s.P.filter(p => all || p.emp === u.id),
     N: s.N.filter(n => n.to === u.id), C: s.C.filter(c => (c.m || []).includes(u.id)),
     DPT: s.DPT || [],
     /* appraisals: HR, Admin and CEO see all; managers see their team's; people see their own once shared */
@@ -437,12 +436,13 @@ function applyPatch(u, P) {
     let chg = days; if (unpl) { if (new Date(l.from + 'T00:00:00').getDay() === 1) chg = days + 2; if (l.from === on) chg = Math.max(chg, 3); }
     l.days = days; l.chg = chg; l.unpl = unpl ? 1 : 0; return true;
   };
+  const ccList = (v, me) => [...new Set((Array.isArray(v) ? v : []).map(Number))].filter(i => i !== me && s.E.some(e => e.id === i && e.status === 'Active')).slice(0, 10);
   [['L', 'alt'], ['P', null]].forEach(([c, altk]) => {
     const arr = s[c], { up, del } = list(c, 'id');
     up.forEach(inc => {
       const ex = arr.find(x => x.id == inc.id);
       if (!ex) { if (+inc.emp !== u.id) return deny('You can only apply for yourself.'); inc.st = 'Pending'; delete inc.dS; delete inc.aS;
-        if (altk) { delete inc.frm; delete inc.crt; if (!leaveCharge(inc)) return deny('Check the leave dates.'); }
+        if (altk) { delete inc.frm; delete inc.crt; if (!leaveCharge(inc)) return deny('Check the leave dates.'); inc.cc = ccList(inc.cc, u.id); }
         return put(arr, 'id', inc); }
       const applicant = ex.emp === u.id, alt = altk && ex[altk] === u.id;
       const paper = altk && (hr || approver) && ex.emp !== u.id && eq(Object.assign({}, ex, { frm: 0, crt: 0 }), Object.assign({}, inc, { frm: 0, crt: 0 }));
@@ -452,8 +452,8 @@ function applyPatch(u, P) {
       else if (alt && !approver) { if (inc.dS !== ex.dS) return deny('Only an approver can approve this.'); }
       if (altk) { /* paperwork is recorded only by HR / approvers; the days charged follow the dates */
         if (!(hr || approver) || ex.emp === u.id) { inc.frm = ex.frm; inc.crt = ex.crt; }
-        if (applicant && ex.st === 'Pending' && inc.st === 'Pending') { if (!leaveCharge(inc)) return deny('Check the leave dates.'); }
-        else { inc.from = ex.from; inc.to = ex.to; inc.type = ex.type; inc.days = ex.days; inc.chg = ex.chg; inc.unpl = ex.unpl; }
+        if (applicant && ex.st === 'Pending' && inc.st === 'Pending') { if (!leaveCharge(inc)) return deny('Check the leave dates.'); inc.cc = ccList(inc.cc, ex.emp); }
+        else { inc.from = ex.from; inc.to = ex.to; inc.type = ex.type; inc.days = ex.days; inc.chg = ex.chg; inc.unpl = ex.unpl; inc.cc = ex.cc || []; }
         Object.keys(inc).forEach(k => { if (inc[k] === undefined) delete inc[k]; }); }
       inc.emp = ex.emp; put(arr, 'id', inc);
     });

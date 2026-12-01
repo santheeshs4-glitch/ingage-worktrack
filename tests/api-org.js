@@ -77,7 +77,6 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok(pol.start === '10:00' && pol.end === '19:00', 'office time is 10:00 – 19:00');
       ok(JSON.stringify(pol.off) === '[0,6]', 'Saturday and Sunday are the weekly off');
       ok(pol.notice === 3 && pol.sickCert === 2, 'planned leave needs 3 days notice; sick leave over 2 days needs a certificate');
-      ok(pol.lunch === 30 && pol.tea === 30, 'breaks: 30 min lunch and 30 min tea');
       const lid = Date.now(); let lr = await E.sync({ L: { up: [{ id: lid, emp: E.id, type: 'Sick Leave', from: '2099-03-02', to: '2099-03-05', days: 4, chg: 4, unpl: 0, reason: 'fever', st: 'Pending', at: '2099-03-02', by: 0, dat: '', note: '', alt: O.id, aS: 1, dS: 0 }], del: [] } });
       let L0 = lr.state.L.find(x => x.id === lid);
       lr = await C.sync({ L: { up: [Object.assign({}, L0, { dS: 1, st: 'Approved', by: C.id })], del: [] } }); ok(!lr.msgs.length && lr.state.L.find(x => x.id === lid).st === 'Approved', 'the CEO can approve leave (was refused by the server before)');
@@ -94,7 +93,14 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       lr = await O.sync({ L: { up: [{ id: lid + 3, emp: O.id, type: 'Casual Leave', from: '2099-06-05', to: '2099-06-08', days: 9, chg: 1, reason: 'trip', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
       x1 = lr.state.L.find(x => x.id === lid + 3); ok(x1 && x1.days === 2 && x1.chg === 2 && x1.unpl === 0, 'planned leave over a weekend counts only Mon–Fri (Fri + Mon = 2 days)');
       lr = await O.sync({ L: { up: [{ id: lid + 4, emp: O.id, type: 'Sick Leave', from: tdy, to: tdy, reason: 'fever', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
-      x1 = lr.state.L.find(x => x.id === lid + 4); ok(x1 && x1.unpl === 0 && x1.chg === x1.days, 'same-day sick leave is not penalised'); }
+      x1 = lr.state.L.find(x => x.id === lid + 4); ok(x1 && x1.unpl === 0 && x1.chg === x1.days, 'same-day sick leave is not penalised');
+      /* CC: like CC in an email */
+      const ccId = lid + 5, pv = (await A.state()).E.find(e => e.u === 'pavithra');
+      lr = await O.sync({ L: { up: [{ id: ccId, emp: O.id, cc: [B.id, pv.id, O.id, 999999, B.id], type: 'Earned Leave', from: '2099-07-06', to: '2099-07-07', reason: 'family trip', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      x1 = lr.state.L.find(x => x.id === ccId); ok(x1 && JSON.stringify(x1.cc) === JSON.stringify([B.id, pv.id]), 'CC keeps real people only, once each, never the applicant');
+      ok((await B.state()).L.some(x => x.id === ccId), 'a person in CC can see the leave request');
+      ok(!(await (await login('madhan', 'emp123')).state()).L.some(x => x.id === ccId), 'someone not in CC (and not the alternative) cannot see it');
+      lr = await A.sync({ L: { up: [Object.assign({}, x1, { cc: [A.id], dS: 1 })], del: [] } }); ok(JSON.stringify(lr.state.L.find(x => x.id === ccId).cc) === JSON.stringify([B.id, pv.id]), 'only the applicant sets CC (an approver cannot change it)'); }
     console.log('Any file type can be shared');
     { const EXE = 'data:application/x-msdownload;base64,' + Buffer.from('MZ fake program').toString('base64'), HTM = 'data:text/html;base64,' + Buffer.from('<h1>hi</h1>').toString('base64');
       r = await E.sync({ C: { up: [{ id: 'dm-x', t: 'dm', m: [E.id, O.id], by: E.id, msgs: [{ id: 'mx', by: E.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'setup.exe', ty: 'application/x-msdownload', sz: 15, d: EXE }, { id: 'f2', n: 'page.html', ty: 'text/html', sz: 11, d: HTM }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });
