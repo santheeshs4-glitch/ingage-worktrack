@@ -62,7 +62,7 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 - To use from other computers, share `http://<this-computer-ip>:3000`, or put it behind HTTPS (nginx, Caddy) for internet use.
 
 ## Holidays & Compensatory Off
-- **Holidays** page (all roles): Year view (12 coloured mini calendars with holiday names, any year, Print button; HR can copy fixed-date holidays to a new year), Month view and List. Holidays are red, restricted holidays amber, and the leave of the selected person is coloured by type. Only HR can add, edit or remove holidays and restricted holidays.
+- **Holidays** page (all roles): Year view (12 coloured mini calendars with holiday names, any year, Print button; HR can copy fixed-date holidays to a new year), Month view and List. Holidays are red, restricted holidays amber, and the leave of the selected person is coloured by type. Only HR can add, edit or remove holidays and restricted holidays. The **2027 holiday list** (11 holidays including **Christmas Day, 25 Dec 2027**, and 5 restricted holidays) is added automatically.
 - **Compensatory Off** is a leave type. Employees claim it under *Leave > Leave Balance* (worked on a holiday or weekend), a manager/Admin/HR approves it (never your own claim), then it can be taken as leave within 90 days. Approvers can also grant it directly under *Leave > Approvals*.
 
 ## Projects & tasks: assigning, editing, hold, filters
@@ -73,6 +73,12 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 - **On hold.** An employee can press **⏸ Hold** on an accepted / in-progress task (a reason is required) and **▶ Resume** later. The assigner is notified; held work does not count toward workload and does not trigger due-date reminders.
 - **Date filter.** Task lists (*Projects & Tasks*, *My Tasks*, *All Employees' Tasks*) have a date bar: **Today / This week / This month** with ‹ › arrows to move to earlier or later periods, or a **Custom** from–to range, by **due date** or **assigned date**.
 
+## Supporting person on a task
+When assigning (or editing) a task, add up to **3 supporting people** from your team under *Supporting person*. They are notified, see the task in *My Tasks* with a **🤝 Supporting** badge and can start it, update progress, put it on hold and complete it, so work continues if the assignee is away. Only the assignee accepts or rejects a new task; only the person who assigned it (or their managers) can change who supports it.
+
+## Filters: assigned date and due date
+In *Projects & Tasks* and *My Tasks*, **Assigned date** and **Due date** filter by the chosen period (this week, this month or custom dates); choosing a date type without a period uses this month. Older tasks without a stored assigned date use the date they were created.
+
 ## Dark / light mode
 Use the 🌙 / ☀️ button in the top bar. Your choice is remembered in that browser; until you choose, the site follows your device's setting.
 
@@ -81,7 +87,7 @@ Use the 🌙 / ☀️ button in the top bar. Your choice is remembered in that b
 - Invitees get a notification when invited, rescheduled or cancelled. Only the organiser (or Admin) can edit, cancel or delete; meetings are visible only to the people in them.
 - **Teams-style ring:** 5 minutes before the start you get a reminder. At the start time, if you have not joined, a *Meeting started* card appears with a ringtone, flashing tab title and (if enabled) a desktop alert, with **Join now / Snooze 2 min / Dismiss**. It repeats every 2 minutes until you join, dismiss, or the meeting ends. If you open the app mid-meeting it rings straight away. Use *Test ringtone* on the Meetings page to check your sound.
 - Browsers only allow sound after you have clicked on the page once; if blocked, the card says so and a click turns it on. The ring respects the *Sound* switch in the 🔔 panel.
-- **Google Meet (default):** in *Schedule meeting* choose **🎥 Google Meet**, click **Create Google Meet** (opens meet.google.com/new – sign in with your Google account), copy the link Google shows and paste it (the site checks it is a meet.google.com link). Everyone invited gets **📹 Join Google Meet**. Choose **🏢 In person** for meetings without a link, or **🔗 Other link** for Teams / Zoom. **Join** records who joined and when (the organiser sees it in the meeting details).
+- **Google Meet (default):** in *Schedule meeting* choose **🎥 Google Meet**, click **Create Google Meet** (opens meet.google.com/new – sign in with your Google account), copy the link Google shows and paste it (the site checks it is a meet.google.com link). Everyone invited gets **📹 Join Google Meet** – a direct link that opens the meeting itself in a new tab (Meetings list, meeting details, the reminder ring and the top bar). Choose **🏢 In person** for meetings without a link, or **🔗 Other link** for Teams / Zoom. **Join** records who joined and when (the organiser sees it in the meeting details).
 
 ## Calls
 - **Calls** page (all roles): search a teammate and press 📞 (audio) or 📹 (video). You can also call from the top of any chat (one person, or everyone in a group). *Recent calls* shows outgoing, incoming and missed calls with a call-back button.
@@ -169,7 +175,7 @@ Notes for Vercel
 
 ## Attendance: on duty, active / idle time, staying signed in
 - **On duty (outside the office):** trainers at a college, client visits and so on use **🚗 On duty** (Dashboard, or *Attendance → 🚗 On duty (any date)*). Choose the **date** – today checks you in now, a **past date** records a day you missed checking in (with the check-in and check-out times), a **future date** plans it ("On duty (planned)"; check in on that day as usual). Enter the **college name**, the **course name** (both remember earlier entries) and the **training day (Day 1 to 12)**. Their manager gets a notification. Attendance shows **On duty · 🏫 college · course · Day 3 of 12**; the attendance report has college, course and training day. No location or map is recorded.
-- **Active and idle time:** while someone is checked in and the Work Tracker is open, each minute counts as *active* (mouse or keyboard used on the site in that minute) or *idle*. After **30 idle minutes** it asks "Are you still working?" (I'm back / Check out now). Attendance shows *Active … · Idle …*, also in the attendance report. A website can only see activity on its own page: time spent in other programs, or with the tab closed, is not counted. Whole-computer screen time would need a small desktop program.
+- **Active and idle time:** while someone is checked in and the Work Tracker is open, each minute counts as *active* (mouse or keyboard used on the site in that minute) or *idle*. After **30 idle minutes** it asks "Are you still working?" (I'm back / Check out now). Attendance shows *Active … · Idle …*, also in the attendance report. **Work in other tabs and programs:** in Chrome or Edge, click **count work in other tabs too** under the check-in card (or allow it when you check in) – the browser then reports whether the computer is in use, so time spent in other tabs, documents or programs counts as active while the Work Tracker stays open in a tab. Without that permission only activity on the Work Tracker page counts. Closing the tab still stops the count.
 - **Staying signed in:** closing the tab or browser, or restarting the computer, does not sign anyone out or check them out. *Remember me* is on by default (30 days); without it the sign-in lasts a day.
 - **Work mode / work focus:** managers and team leads can change these for their own team, and HR for anyone except the Admin account (this was refused before, while the notification still went out).
 
@@ -188,7 +194,8 @@ Notes for Vercel
 - **Remote staff**: leave without approval is not considered – a day marked absent without approved leave is Loss of Pay.
 - Approvals work as before: the alternative employee accepts, then an Admin, a Manager or the CEO approves (the CEO's approval was refused by the server before – fixed).
 - **Idle 30 minutes:** only the **employee** gets a notification and the "Are you still working?" reminder. Managers are not notified; they see *Active · Idle* for their team in *Attendance → Team Attendance* (also in the attendance report).
-- **Check out:** hovering **Check out** shows when you checked in, the hours so far and when office time ends. Checking out before the end of office time asks for confirmation first (it is marked *Left early*).
+- **Automatic check-out at 11:59 PM:** anyone who forgets to check out is checked out at **23:59** that day. Attendance shows *⏱ Auto check-out 23:59* and the attendance report says *(auto check-out)*.
+- **Check out:** the button is orange so it stands out; hovering **Check out** shows when you checked in, the hours so far and when office time ends. Checking out before the end of office time asks for confirmation first (it is marked *Left early*).
 - **Leave messages for Managers, Admin and the CEO:** they get leave messages (applications, cover requests, approvals, CC updates) in a separate **🏖️ leave inbox** next to the 🔔 bell, with its own unread count and a shortcut to the requests waiting for them. Those messages are not mixed into their bell. Everyone else sees their leave updates in the normal bell.
 - **CC on leave (like email):** when applying, add up to 10 people under **CC – also inform**. They get a copy of the application and of the decision (approved, rejected, cancelled) and see the request in their leave history, marked "you are in CC". Only the applicant sets CC.
 

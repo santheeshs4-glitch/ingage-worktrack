@@ -101,6 +101,25 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok((await B.state()).L.some(x => x.id === ccId), 'a person in CC can see the leave request');
       ok(!(await (await login('madhan', 'emp123')).state()).L.some(x => x.id === ccId), 'someone not in CC (and not the alternative) cannot see it');
       lr = await A.sync({ L: { up: [Object.assign({}, x1, { cc: [A.id], dS: 1 })], del: [] } }); ok(JSON.stringify(lr.state.L.find(x => x.id === ccId).cc) === JSON.stringify([B.id, pv.id]), 'only the applicant sets CC (an approver cannot change it)'); }
+    console.log('Holidays 2027');
+    { const H = (await E.state()).H, has = (d, n, rr) => H.some(h => h.d === d && h.n === n && +h.r === rr);
+      ok(has('2027-01-01', "New Year's Day", 0) && has('2027-10-28', 'Deepavali', 0) && has('2027-01-26', 'Republic Day', 0), 'the 2027 holiday list is in the calendar');
+      ok(has('2027-12-25', 'Christmas Day', 0), 'Christmas Day 2027 is a holiday');
+      ok(has('2027-03-10', 'Ramzan', 1) && has('2027-10-29', 'Deepavali', 1) && H.filter(h => h.d.startsWith('2027') && +h.r === 1).length === 5, 'the 5 restricted holidays of 2027 are marked restricted');
+      ok(H.filter(h => h.d.startsWith('2027')).length === 16, 'no 2027 holiday is added twice'); }
+    console.log('Auto check-out at 23:59');
+    { const yd = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date(Date.now() - 864e5));
+      await O.sync({ A: { up: [{ d: yd, e: O.id, r: { s: 'P', in: '10:05', late: true } }], del: [] } });
+      const a = (await A.state()).A[yd][O.id]; ok(a.out === '23:59' && a.ao === 1, 'a day left checked in is closed automatically at 23:59 (marked as auto check-out)'); }
+    console.log('Supporting person on a task');
+    { const st0 = await L.state(), mad = st0.E.find(e => e.u === 'madhan');
+      let rs = await L.sync({ T: { up: [{ id: 880001, title: 'Robotics lab setup', project: 'Daily tasks', emp: E.id, sup: [O.id, E.id, 999999, mad.id], by: L.id, pri: 'High', due: '2099-01-10', st: 'Pending', pr: 0, hrs: 8, inst: '', fl: [], dl: [], note: '', rr: '', rej: '', ev: {} }], del: [] } });
+      let t = rs.state.T.find(x => x.id === 880001); ok(t && JSON.stringify(t.sup) === JSON.stringify([O.id, mad.id]), 'supporting people are kept (team members only, never the assignee, at most 3)');
+      rs = await O.sync({ T: { up: [Object.assign({}, t, { st: 'Accepted' })], del: [] } }); ok(rs.msgs.some(m => /can accept or reject/.test(m)), 'a supporting person cannot accept the task for the assignee');
+      rs = await E.sync({ T: { up: [Object.assign({}, t, { st: 'Accepted' })], del: [] } }); t = rs.state.T.find(x => x.id === 880001); ok(t.st === 'Accepted', 'the assignee accepts it');
+      rs = await O.sync({ T: { up: [Object.assign({}, t, { st: 'In Progress', pr: 40 })], del: [] } }); t = rs.state.T.find(x => x.id === 880001); ok(!rs.msgs.length && t.st === 'In Progress' && t.pr === 40, 'the supporting person can continue the work (start, progress)');
+      rs = await O.sync({ T: { up: [Object.assign({}, t, { sup: [O.id, B.id], title: 'Changed' })], del: [] } }); t = rs.state.T.find(x => x.id === 880001); ok(JSON.stringify(t.sup) === JSON.stringify([O.id, mad.id]) && t.title === 'Robotics lab setup', "a supporting person can't change who supports or what was asked");
+      rs = await (await login('dhivya', 'emp123')).sync({ T: { up: [Object.assign({}, t, { pr: 90 })], del: [] } }); ok(rs.msgs.length, 'someone not on the task cannot change it'); }
     console.log('Any file type can be shared');
     { const EXE = 'data:application/x-msdownload;base64,' + Buffer.from('MZ fake program').toString('base64'), HTM = 'data:text/html;base64,' + Buffer.from('<h1>hi</h1>').toString('base64');
       r = await E.sync({ C: { up: [{ id: 'dm-x', t: 'dm', m: [E.id, O.id], by: E.id, msgs: [{ id: 'mx', by: E.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'setup.exe', ty: 'application/x-msdownload', sz: 15, d: EXE }, { id: 'f2', n: 'page.html', ty: 'text/html', sz: 11, d: HTM }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });

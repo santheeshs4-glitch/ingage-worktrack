@@ -164,7 +164,15 @@ function save(now) {
   if (!st) st = setTimeout(w, 250);
 }
 const DEPTS = ['Operations', 'Development', 'Training', 'Design', 'Marketing', 'Sales', 'HR', 'QA'];
+/* Holiday List 2027 (company PDF) + Christmas Day 2027; r:1 = restricted holiday (employees may take two of these) */
+const HOL2027 = [['2027-01-01', "New Year's Day", 'Festival', 0], ['2027-01-15', 'Pongal', 'Festival', 0], ['2027-01-16', 'Thiruvalluvar Day', 'Festival', 0], ['2027-01-26', 'Republic Day', 'National', 0],
+  ['2027-03-26', 'Good Friday', 'Festival', 0], ['2027-04-14', "Tamil New Year's Day", 'Festival', 0], ['2027-05-01', 'May Day', 'National', 0], ['2027-05-17', 'Bakrid', 'Festival', 0],
+  ['2027-10-02', 'Gandhi Jayanthi', 'National', 0], ['2027-10-28', 'Deepavali', 'Festival', 0], ['2027-12-25', 'Christmas Day', 'Festival', 0],
+  ['2027-03-10', 'Ramzan', 'Festival', 1], ['2027-06-15', 'Muharram', 'Festival', 1], ['2027-09-04', 'Vinayakar Chathurthi', 'Festival', 1], ['2027-10-08', 'Ayutha Pooja', 'Festival', 1], ['2027-10-29', 'Deepavali', 'Festival', 1]];
 function ensureCols() { const st = DB.state;
+  if (Array.isArray(st.H)) { let id = Math.max(0, ...st.H.map(h => +h.id || 0)), add = 0;
+    HOL2027.forEach(([d, n, t, rr]) => { if (!st.H.some(h => h.d === d && String(h.n).toLowerCase() === n.toLowerCase())) { st.H.push({ id: ++id, d, n, t, r: rr }); add++; } });
+    if (add) DB.v = (DB.v || 0) + 1; }
   /* once: the company leave policy (office 10 AM – 7 PM, Saturday + Sunday off, 3 days notice, certificate for sick leave over 2 days) */
   if (st.pol && !st.pol.v2) { Object.assign(st.pol, { notice: 3, sickCert: 2, start: st.pol.start || '10:00', end: st.pol.end || '19:00', off: [0, 6], v2: 1 });
     (st.pol.types || []).forEach(t => { if (t.co) t.d = 'Earned by working on a holiday or weekend. Claim it in Leave, then take it as a day off within 90 days.'; else if (t.n === 'Casual Leave') t.d = 'Planned personal leave (personal work, bank visits). Apply at least 3 days in advance.'; else if (t.n === 'Earned Leave') t.d = 'Planned vacation. Apply at least 3 days in advance.'; else if (t.n === 'Sick Leave') t.d = 'Call your reporting manager in the morning, then confirm by email. Over 2 days needs a medical certificate.'; });
@@ -289,8 +297,13 @@ function missCall(k, n) {
   const s = S(); k.st = 'Missed'; k.end = n;
   (k.to || []).forEach(i => { if (k.r && k.r[i]) return; s.N.unshift({ id: crypto.randomBytes(6).toString('hex'), to: i, tx: 'Missed call from ' + ((emp(k.by) || {}).name || 'someone'), at: n, rd: 0, p: 'calls', s: '', ty: 'call', k: 'mc:' + k.id }); });
 }
+function autoCheckout() {
+  const s = S(), td = today(); let ch = false;
+  Object.keys(s.A || {}).forEach(d => { if (d >= td) return; const day = s.A[d] || {}; Object.keys(day).forEach(id => { const r = day[id]; if (r && r.s === 'P' && r.in && !r.out) { r.out = '23:59'; r.ao = 1; r.early = false; delete r.brk; ch = true; } }); });
+  return ch;
+}
 function sweepCalls() {
-  const s = S(), n = Date.now(); let ch = false; s.K = s.K || [];
+  const s = S(), n = Date.now(); let ch = autoCheckout(); s.K = s.K || [];
   s.K.forEach(k => {
     if (k.st === 'Ringing' && n - k.at > RING_MS) { missCall(k, n); ch = true; }
     else if (k.st === 'Active' && n - (k.ac || k.at) > 6 * 36e5) { k.st = 'Ended'; k.end = n; ch = true; }
@@ -353,6 +366,7 @@ function applyPatch(u, P) {
     const inScope = id => { const e = s.E.find(x => x.id === +id); return !!e && e.status === 'Active' && (isAdmin || u.role === 'CEO' || mine.includes(e.id)); };
     const pushN = (to, tx, ty) => { if (!to || +to === u.id) return; s.N.unshift({ id: crypto.randomBytes(6).toString('hex'), to: +to, tx, at: Date.now(), rd: 0, p: 'my', s: '', ty: ty || 'task', k: '' }); ch = true; };
     const stamp = () => today() + ' ' + new Date().toTimeString().slice(0, 5);
+    const supList = (v, empId) => [...new Set((Array.isArray(v) ? v : []).map(Number))].filter(i => i !== +empId && inScope(i)).slice(0, 3);
     up.forEach(inc => {
       let moved = 0;
       if (inc.st != null && !TST.includes(inc.st)) return deny('Unknown task status.');
@@ -369,10 +383,13 @@ function applyPatch(u, P) {
         }
         if (!boss) return deny("Only managers can assign tasks.");
         if (!inScope(inc.emp)) return deny('You can only assign tasks to people in your own team.');
-        inc.emp = +inc.emp; inc.st = 'Pending'; inc.by = u.id; return put(s.T, 'id', inc);
+        inc.emp = +inc.emp; inc.st = 'Pending'; inc.by = u.id; inc.sup = supList(inc.sup, inc.emp); return put(s.T, 'id', inc);
       }
-      const owner = ex.emp === u.id, cmd = isAdmin || u.role === 'CEO' || ex.by === u.id || mine.includes(ex.emp);
+      const owner = ex.emp === u.id || (Array.isArray(ex.sup) && ex.sup.includes(u.id)), cmd = isAdmin || u.role === 'CEO' || ex.by === u.id || mine.includes(ex.emp);
       if (!owner && !cmd) return deny("You can't change that task.");
+      /* a supporting person can carry on the work, but only the assignee accepts or rejects it */
+      if (!cmd && ex.emp !== u.id && ex.st === 'Pending' && inc.st !== 'Pending') return deny('Only ' + ((emp(ex.emp) || {}).name || 'the assignee') + ' can accept or reject this task.');
+      inc.sup = cmd ? supList(inc.sup, +inc.emp || ex.emp) : (ex.sup || []);
       /* putting work on hold / resuming it */
       if (inc.st === 'On Hold' && ex.st !== 'On Hold' && !['Accepted', 'In Progress'].includes(ex.st)) return deny('Only accepted or in-progress work can be put on hold.');
       if (!cmd) {
