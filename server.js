@@ -349,7 +349,8 @@ function applyPatch(u, P) {
         setPw(id, pw.slice(0, 100), !self); ch = true;
       }
       if ('rt' in inc) inc.rt = String(inc.rt || '').slice(0, 40);
-      if (!isAdmin && !hrEdit) { ['phone', 'email', 'mode', 'work'].forEach(k => { if (k in inc && inc[k] !== ex[k]) { ex[k] = String(inc[k]).slice(0, 200); ch = true; } }); return; }
+      if ('gm' in inc) { const g = /^https:\/\/meet\.google\.com\/[a-z0-9-]{3,40}$/.exec(String(inc.gm || '').trim().toLowerCase()); inc.gm = g ? g[0] : ''; }
+      if (!isAdmin && !hrEdit) { ['phone', 'email', 'mode', 'work', 'gm'].forEach(k => { if (k in inc && inc[k] !== ex[k]) { ex[k] = String(inc[k]).slice(0, 200); ch = true; } }); return; }
       const un = String(inc.u || ex.u || '').trim(); inc.u = un;
       if (!un || s.E.some(e => e.id !== id && String(e.u).toLowerCase() === un.toLowerCase())) return deny('That username is already taken.');
       if (!ROLES.includes(inc.role) || (hrEdit && !HR_ROLES.includes(inc.role))) inc.role = ex.role;

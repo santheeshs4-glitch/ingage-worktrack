@@ -120,6 +120,10 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       rs = await O.sync({ T: { up: [Object.assign({}, t, { st: 'In Progress', pr: 40 })], del: [] } }); t = rs.state.T.find(x => x.id === 880001); ok(!rs.msgs.length && t.st === 'In Progress' && t.pr === 40, 'the supporting person can continue the work (start, progress)');
       rs = await O.sync({ T: { up: [Object.assign({}, t, { sup: [O.id, B.id], title: 'Changed' })], del: [] } }); t = rs.state.T.find(x => x.id === 880001); ok(JSON.stringify(t.sup) === JSON.stringify([O.id, mad.id]) && t.title === 'Robotics lab setup', "a supporting person can't change who supports or what was asked");
       rs = await (await login('dhivya', 'emp123')).sync({ T: { up: [Object.assign({}, t, { pr: 90 })], del: [] } }); ok(rs.msgs.length, 'someone not on the task cannot change it'); }
+    console.log('Google Meet room for calls');
+    { const me = (await O.state()).E.find(e => e.id === O.id);
+      let rs = await O.sync({ E: { up: [Object.assign({}, me, { gm: 'https://meet.google.com/abc-defg-hij' })], del: [] } }); ok(rs.state.E.find(e => e.id === O.id).gm === 'https://meet.google.com/abc-defg-hij', 'anyone can save their own Google Meet room');
+      rs = await O.sync({ E: { up: [Object.assign({}, rs.state.E.find(e => e.id === O.id), { gm: 'https://evil.example/meet' })], del: [] } }); ok(!rs.state.E.find(e => e.id === O.id).gm, 'a link that is not Google Meet is not saved'); }
     console.log('Any file type can be shared');
     { const EXE = 'data:application/x-msdownload;base64,' + Buffer.from('MZ fake program').toString('base64'), HTM = 'data:text/html;base64,' + Buffer.from('<h1>hi</h1>').toString('base64');
       r = await E.sync({ C: { up: [{ id: 'dm-x', t: 'dm', m: [E.id, O.id], by: E.id, msgs: [{ id: 'mx', by: E.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'setup.exe', ty: 'application/x-msdownload', sz: 15, d: EXE }, { id: 'f2', n: 'page.html', ty: 'text/html', sz: 11, d: HTM }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });

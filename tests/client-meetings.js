@@ -77,8 +77,12 @@ let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c 
     tg.ctx.__chat = null;
     console.log('Calls');
     const caller = makeClient(0); await caller.login('babu', 'manager123'); const callee = makeClient(0); await callee.login('abinesh', 'emp123'); callee.run('unlockAudio()');
-    const calleeId = callee.run('uid'); caller.run('startCall([' + calleeId + '],0)'); await caller.settle();
-    ok(caller.run('D.K').length === 1 && /startWithVideoMuted/.test(caller.st.opened[caller.st.opened.length - 1] || ''), 'audio call starts and opens an audio-only room');
+    const calleeId = callee.run('uid'); caller.run('startCall([' + calleeId + '],0)');
+    ok(caller.run('D.K').length === 0 && /Calls open in Google Meet/.test(caller.el('md').innerHTML), 'first call asks for your Google Meet room once');
+    caller.el('cr_g').value = 'not a link'; caller.run('callRoomSave()'); ok(caller.run('D.K').length === 0, 'a link that is not Google Meet is refused');
+    caller.el('cr_g').value = 'meet.google.com/abc-defg-hij'; caller.run('callRoomSave()'); await caller.settle();
+    ok(caller.run('D.K').length === 1 && caller.st.opened[caller.st.opened.length - 1] === 'https://meet.google.com/abc-defg-hij', 'audio call starts and opens the caller\x27s Google Meet room');
+    ok(caller.run('cur().gm') === 'https://meet.google.com/abc-defg-hij', 'the Meet room is saved for the next calls');
     ok(/Calling/.test(caller.el('cout').innerHTML) && caller.run('cOutId') !== '', 'caller sees “Calling…” with ringback');
     const osc0 = callee.st.osc; await callee.refresh(); callee.run('callTick()'); const kid = callee.run('D.K[0].id');
     ok(callee.run('cRingId') === kid && /Incoming audio call/.test(callee.el('cring').innerHTML), 'callee gets the incoming-call card');

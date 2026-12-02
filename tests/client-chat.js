@@ -36,6 +36,7 @@ let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c 
     ok(c.run('mentions(D.C.filter(function(c){return c.n=="Cloud team"})[0],D.C.filter(function(c){return c.n=="Cloud team"})[0].msgs[1].tx,uid)') === true, 'Madhan is tagged'); ok(c.run('D.N').some(n => /mention|Cloud team/i.test(n.tx)), 'Madhan gets an alert');
     ok(b.run('mentions(D.C.filter(function(c){return c.n=="Cloud team"})[0],D.C.filter(function(c){return c.n=="Cloud team"})[0].msgs[1].tx,uid)') === true, '@everyone reaches Abinesh too');
     console.log('Call from chat');
+    a.run('cur().gm="https://meet.google.com/grp-call-abc"');
     r = safe(a, 'callChat("' + gid + '",0);D.K.length'); ok(r.v === 1, 'group call starts from the chat' + (r.err ? ' – ' + r.err : '')); await a.settle();
     ok(/started an audio call/.test(a.run('msgsHtml(D.C.filter(function(c){return c.n=="Cloud team"})[0])')), 'chat shows “started an audio call”');
     await c.refresh(); c.run('callTick()'); ok(/Incoming audio call/.test(c.el('cring').innerHTML), 'group members get the incoming-call card');
