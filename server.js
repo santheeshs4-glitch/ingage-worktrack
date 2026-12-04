@@ -56,7 +56,11 @@ const HOLIDAYS = [
 ].map((h, i) => ({ id: i + 1, d: h[0], n: h[1], t: h[2], r: h[3] }));
 
 if (!PGM && !NODB) fs.mkdirSync(DATA, { recursive: true });
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const officeNow = (at = Date.now()) => new Date(at + 330 * 60000).toISOString();
+const today = () => officeNow().slice(0, 10);
+const hasCheckout = r => r && r.s === 'P' && r.in && r.out;
+const weeklyOff = (d, off = [0, 6]) => off.includes(d.getDay()) &&
+  (d.getDay() !== 6 || Math.floor((d.getDate() - 1) / 7) % 2 === 1);
 const clone = o => JSON.parse(JSON.stringify(o));
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const mkHash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -93,7 +97,7 @@ function seed() {
 const TEAM = [
   ['CEO', 'ceo', 'CEO', 'ceo123', 'Operations', 'Chief Executive Officer', ''],
   ['Sri Harsha', 'sriharsha', 'Manager', 'manager123', 'Operations', 'Vice President', 'ceo', 'VP'],
-  ['Babu', 'babu', 'Manager', 'manager123', 'Operations', 'Manager', 'sriharsha'],
+  ['Babu', 'babu', 'Manager', 'manager123', 'Operations', 'General Manager', 'sriharsha', 'General Manager'],
   ['Jeyaram', 'jeyaram', 'Program Manager', 'lead123', 'Development', 'Program Manager', 'babu'],
   ['Abishek V', 'abishek', 'Team Lead', 'lead123', 'Development', 'Team Lead', 'jeyaram'],
   ['HR', 'hr', 'HR', 'hr123', 'HR', 'HR Executive', 'ceo'],
@@ -170,6 +174,13 @@ const HOL2027 = [['2027-01-01', "New Year's Day", 'Festival', 0], ['2027-01-15',
   ['2027-10-02', 'Gandhi Jayanthi', 'National', 0], ['2027-10-28', 'Deepavali', 'Festival', 0], ['2027-12-25', 'Christmas Day', 'Festival', 0],
   ['2027-03-10', 'Ramzan', 'Festival', 1], ['2027-06-15', 'Muharram', 'Festival', 1], ['2027-09-04', 'Vinayakar Chathurthi', 'Festival', 1], ['2027-10-08', 'Ayutha Pooja', 'Festival', 1], ['2027-10-29', 'Deepavali', 'Festival', 1]];
 function ensureCols() { const st = DB.state;
+  const babu = (st.E || []).find(e => e.u === 'babu' && e.role === 'Manager');
+  if (babu && (!babu.rt || babu.rt.trim() === 'Manager')) {
+    babu.rt = 'General Manager';
+    if (babu.desig === 'Manager') babu.desig = 'General Manager';
+    DB.v = (DB.v || 0) + 1;
+    save(true);
+  }
   if (Array.isArray(st.H)) { let id = Math.max(0, ...st.H.map(h => +h.id || 0)), add = 0;
     HOL2027.forEach(([d, n, t, rr]) => { if (!st.H.some(h => h.d === d && String(h.n).toLowerCase() === n.toLowerCase())) { st.H.push({ id: ++id, d, n, t, r: rr }); add++; } });
     if (add) DB.v = (DB.v || 0) + 1; }
@@ -302,8 +313,21 @@ function autoCheckout() {
   Object.keys(s.A || {}).forEach(d => { if (d >= td) return; const day = s.A[d] || {}; Object.keys(day).forEach(id => { const r = day[id]; if (r && r.s === 'P' && r.in && !r.out) { r.out = '23:59'; r.ao = 1; r.early = false; delete r.brk; ch = true; } }); });
   return ch;
 }
+function checkoutReminders(at) {
+  const s = S(), clock = officeNow(at), date = clock.slice(0, 10);
+  const reminder = s.pol && s.pol.checkoutReminder === '19:30' ? '19:30' : '19:00';
+  if (clock.slice(11, 16) < reminder) return false;
+  let changed = false;
+  for (const [id, record] of Object.entries(s.A[date] || {})) {
+    if (record.s !== 'P' || !record.in || record.out || record.checkoutReminder || (emp(id) || {}).status !== 'Active') continue;
+    record.checkoutReminder = 1;
+    s.N.unshift({ id: crypto.randomBytes(6).toString('hex'), to: +id, tx: 'You are still checked in. Please check out when you finish work.', at, rd: 0, p: 'att', s: '', ty: 'warn', k: 'checkout:' + date });
+    changed = true;
+  }
+  return changed;
+}
 function sweepCalls() {
-  const s = S(), n = Date.now(); let ch = autoCheckout(); s.K = s.K || [];
+  const s = S(), n = Date.now(); let ch = autoCheckout(); if (checkoutReminders(n)) ch = true; s.K = s.K || [];
   s.K.forEach(k => {
     if (k.st === 'Ringing' && n - k.at > RING_MS) { missCall(k, n); ch = true; }
     else if (k.st === 'Active' && n - (k.ac || k.at) > 6 * 36e5) { k.st = 'Ended'; k.end = n; ch = true; }
@@ -366,7 +390,7 @@ function applyPatch(u, P) {
     const TST = ['Approval', 'Pending', 'Accepted', 'In Progress', 'On Hold', 'Completed', 'Rejected'];
     const inScope = id => { const e = s.E.find(x => x.id === +id); return !!e && e.status === 'Active' && (isAdmin || u.role === 'CEO' || mine.includes(e.id)); };
     const pushN = (to, tx, ty) => { if (!to || +to === u.id) return; s.N.unshift({ id: crypto.randomBytes(6).toString('hex'), to: +to, tx, at: Date.now(), rd: 0, p: 'my', s: '', ty: ty || 'task', k: '' }); ch = true; };
-    const stamp = () => today() + ' ' + new Date().toTimeString().slice(0, 5);
+    const stamp = () => today() + ' ' + officeNow().slice(11, 16);
     const supList = (v, empId) => [...new Set((Array.isArray(v) ? v : []).map(Number))].filter(i => i !== +empId && inScope(i)).slice(0, 3);
     up.forEach(inc => {
       let moved = 0;
@@ -460,9 +484,9 @@ function applyPatch(u, P) {
   const pol = s.pol || {}, offs = Array.isArray(pol.off) ? pol.off : [0, 6], ymd = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
   const leaveCharge = l => {
     if (!ymd(l.from) || !ymd(l.to) || l.to < l.from) return false;
-    let days = 0; for (let d = new Date(l.from + 'T00:00:00'), e = new Date(l.to + 'T00:00:00'); d <= e; d.setDate(d.getDate() + 1)) if (!offs.includes(d.getDay())) days++;
+    let days = 0; for (let d = new Date(l.from + 'T00:00:00'), e = new Date(l.to + 'T00:00:00'); d <= e; d.setDate(d.getDate() + 1)) if (!weeklyOff(d, offs)) days++;
     const on = today(), notice = pol.notice != null ? +pol.notice : 3, unpl = ['Casual Leave', 'Earned Leave'].includes(l.type) && Math.round((new Date(l.from + 'T00:00:00') - new Date(on + 'T00:00:00')) / 864e5) < notice;
-    let chg = days; if (unpl) { if (new Date(l.from + 'T00:00:00').getDay() === 1) chg = days + 2; if (l.from === on) chg = Math.max(chg, 3); }
+    let chg = days; if (unpl) { if (new Date(l.from + 'T00:00:00').getDay() === 1) { const sat = new Date(l.from + 'T00:00:00'); sat.setDate(sat.getDate() - 2); chg = days + 1 + Number(weeklyOff(sat, offs)); } if (l.from === on) chg = Math.max(chg, 3); }
     l.days = days; l.chg = chg; l.unpl = unpl ? 1 : 0; return true;
   };
   const ccList = (v, me) => [...new Set((Array.isArray(v) ? v : []).map(Number))].filter(i => i !== me && s.E.some(e => e.id === i && e.status === 'Active')).slice(0, 10);
@@ -493,7 +517,21 @@ function applyPatch(u, P) {
     const d = String(x && x.d), e = +(x && x.e);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !s.E.some(q => q.id === e) || !x.r || typeof x.r !== 'object') return;
     if (!(e === u.id || approver || u.role === 'HR' || mine.includes(e))) return deny("You can't change this attendance record.");
-    const day = s.A[d] = s.A[d] || {}; if (!eq(day[e], x.r)) { day[e] = x.r; ch = true; }
+    const day = s.A[d] = s.A[d] || {}, previous = day[e], record = { ...x.r };
+    if (hasCheckout(previous) && record.s === 'P') {
+      const canCorrect = e !== u.id || approver || hr;
+      const explicitCorrection = canCorrect && x.previousOut === previous.out;
+      if (!explicitCorrection && (!record.out || (!previous.ao && record.out !== previous.out))) {
+        record.out = previous.out;
+        record.early = previous.early;
+        if (previous.ao) record.ao = previous.ao; else delete record.ao;
+      }
+    }
+    if (previous && previous.checkoutReminder) record.checkoutReminder = 1; else delete record.checkoutReminder;
+    for (const key of ['act', 'idl', 'idw']) {
+      if (previous && key in previous) record[key] = previous[key]; else delete record[key];
+    }
+    if (!eq(previous, record)) { day[e] = record; ch = true; }
   });
   /* notifications (each person may only touch their own) */
   { const { up, del } = list('N', 'id');
@@ -644,7 +682,7 @@ function applyPatch(u, P) {
     del.forEach(k => { if (!may) return deny('Only Admin or HR can change salaries.'); drop(L, 'id', k); });
   }
   /* leave policy */
-  if (P.pol) { if (!isAdmin) deny('Only an admin can change the leave policy.'); else if (P.pol && Array.isArray(P.pol.types) && !eq(s.pol, P.pol)) { s.pol = clone(P.pol); ch = true; } }
+  if (P.pol) { if (!isAdmin) deny('Only an admin can change the leave policy.'); else if (P.pol && Array.isArray(P.pol.types) && !eq(s.pol, P.pol)) { s.pol = clone(P.pol); s.pol.checkoutReminder = s.pol.checkoutReminder === '19:30' ? '19:30' : '19:00'; ch = true; } }
   if (ch) { DB.v++; save(); }
   return msgs;
 }

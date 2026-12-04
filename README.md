@@ -23,7 +23,7 @@ Users created automatically on first run (everyone is asked to change the defaul
 | Admin (separate system account, not in the reporting line) | admin | admin123 |
 | CEO (head of the organization) | ceo | ceo123 |
 | Sri Harsha (VP) | sriharsha | manager123 |
-| Babu (Manager) | babu | manager123 |
+| Babu (General Manager) | babu | manager123 |
 | Jeyaram (Program Manager) | jeyaram | lead123 |
 | Abishek V (Team Lead) | abishek | lead123 |
 | HR | hr | hr123 |
@@ -65,6 +65,9 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 - **Holidays** page (all roles): Year view (12 coloured mini calendars with holiday names, any year, Print button; HR can copy fixed-date holidays to a new year), Month view and List. Holidays are red, restricted holidays amber, and the leave of the selected person is coloured by type. Only HR can add, edit or remove holidays and restricted holidays. The **2027 holiday list** (11 holidays including **Christmas Day, 25 Dec 2027**, and 5 restricted holidays) is added automatically.
 - **Compensatory Off** is a leave type. Employees claim it under *Leave > Leave Balance* (worked on a holiday or weekend), a manager/Admin/HR approves it (never your own claim), then it can be taken as leave within 90 days. Approvers can also grant it directly under *Leave > Approvals*.
 
+## Dashboard: click to open
+Every tile and card on every dashboard (Admin, CEO, HR, managers, team leads, employees) opens the matching page: task tiles open the task list already filtered (Completed, In progress, Assigned, **Overdue**), attendance tiles open attendance (the team view for managers, the HR desk for HR and the CEO), leave tiles open leave or the approvals list, people tiles open the team, department charts open Departments. Buttons inside a card still do their own thing. The *Overdue* filter shows as a ⏰ chip you can clear.
+
 ## Projects & tasks: assigning, editing, hold, filters
 - **Assign by team.** *+ New Task* shows everyone in your scope grouped by team (department). Click a team chip (e.g. **Development**) to select the whole team, tick **Team members only** to leave out leads, tick a few people, or pick one person. Each person gets their own copy and a notification. When you assign, a **"Task assigned successfully"** pop-up says who got it (e.g. *everyone in your team (11 people)*, *2 of 11 in Development*).
 - **Edit projects.** Every project card has a ✎ button: name, description, **deadline** and an optional project team (a shortcut when assigning tasks). Renaming a project moves its tasks with it. A project can be deleted once it has no tasks. Cards show the deadline, who set the project up, and turn red when overdue.
@@ -74,7 +77,7 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 - **Date filter.** Task lists (*Projects & Tasks*, *My Tasks*, *All Employees' Tasks*) have a date bar: **Today / This week / This month** with ‹ › arrows to move to earlier or later periods, or a **Custom** from–to range, by **due date** or **assigned date**.
 
 ## Supporting person on a task
-When assigning (or editing) a task, add up to **3 supporting people** from your team under *Supporting person*. They are notified, see the task in *My Tasks* with a **🤝 Supporting** badge and can start it, update progress, put it on hold and complete it, so work continues if the assignee is away. Only the assignee accepts or rejects a new task; only the person who assigned it (or their managers) can change who supports it.
+When assigning (or editing) a task, add up to **3 supporting people** from your team under *Supporting person*. They are notified (also when the assignee accepts it), see the task in *My Tasks* with a **🤝 Supporting** badge and can start it, update progress, put it on hold and complete it, so work continues if the assignee is away. Only the assignee accepts or rejects a new task – the person who assigned it gets a notification either way (clicking it opens the task); only the person who assigned it (or their managers) can change who supports it.
 
 ## Filters: assigned date and due date
 In *Projects & Tasks* and *My Tasks*, **Assigned date** and **Due date** filter by the chosen period (this week, this month or custom dates); choosing a date type without a period uses this month. Older tasks without a stored assigned date use the date they were created.
@@ -171,6 +174,7 @@ Notes for Vercel
 - **Salary** (Admin / HR edit, CEO views): basic, HRA, other allowances, PF, tax, other deductions. The monthly report works out working days (Monday–Saturday minus holidays), loss-of-pay days (approved *Loss of Pay* leave and days marked absent) and net pay. Everyone else sees only their own payslip (*My Salary*).
 - **Reports → Excel:** tasks, projects, departments, attendance, people & hierarchy, leave, appraisals and (Admin / HR / CEO) salary, as real `.xlsx` files. Managers and team leads get the same reports for their own team.
   First choose the **report period**: *This week* / *Last week* (Monday–Sunday), *This month* / *Last month*, or *Custom* from–to dates. The tasks report then holds the tasks due, assigned or completed in that period; projects, attendance and leave reports also follow it, and the file name carries the dates (e.g. `tasks_2026-11-01_to_2026-11-30.xlsx`).
+  The same card has filters: **From / To**, **Employee**, **Project**, **Status** and **Task name** (search). They narrow the *Task records* table below and the 📅 reports (the employee filter also applies to the attendance and leave reports); the chips underneath show the period and how many tasks, attendance records and leave fall in it. **✕ Clear filters** resets them.
 - **Adding a person:** *Role title*, *Access level*, *Reports to*, *Department* and *Designation* (boxes marked ▾) can be picked from the list or typed. Clicking a box shows the whole list; anything new you type (a role title, department or designation) appears in the list next time. Typing an access level or a role title such as "vp" finds the matching access level; typing a name in *Reports to* finds that person (only people ranked above can be chosen; the CEO reports to nobody). A typed role title keeps the access level you choose; a typed new department is added to the Departments list. **Username and password are required** for every new person (password at least 6 characters); they can choose their own password after signing in.
 
 ## Attendance: on duty, active / idle time, staying signed in

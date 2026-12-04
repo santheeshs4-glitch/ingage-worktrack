@@ -21,6 +21,10 @@ async function login(u, p) {
     r = await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { s: 'P', in: '09:00' } }] } }); ok(r.state.A['2030-01-01'] && r.state.A['2030-01-01'][emp.id], 'employee marks own attendance');
     r = await emp.call({ A: { up: [{ d: '2030-01-01', e: o.id, r: { s: 'P', in: '09:00' } }] } }); ok(!(r.state.A['2030-01-01'] || {})[o.id], "employee cannot mark someone else's attendance");
     r = await hr.call({ A: { up: [{ d: '2030-01-01', e: o.id, r: { s: 'A' } }] } }); ok(r.state.A['2030-01-01'][o.id], 'HR can correct attendance');
+    const checkedIn = { s: 'P', in: '09:00' };
+    await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { ...checkedIn, out: '19:00' } }] } });
+    r = await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { ...checkedIn, act: 30 } }] } });
+    ok(r.state.A['2030-01-01'][emp.id].out === '19:00', 'stale activity update cannot undo checkout');
     console.log('Chat');
     const C = { id: 'c1', t: 'dm', m: [emp.id, o.id], msgs: [{ id: 'm1', f: emp.id, tx: 'hi', at: 1 }], rd: {}, lat: 1 };
     r = await emp.call({ C: { up: [C], del: [] } }); ok(r.state.C.some(x => x.id === 'c1'), 'chat created');

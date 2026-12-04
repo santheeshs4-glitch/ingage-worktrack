@@ -90,8 +90,8 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       let x1 = lr.state.L.find(x => x.id === lid + 1); ok(x1 && x1.unpl === 1 && x1.chg >= 3, 'same-day personal leave is unplanned and charged at least 3 days (the browser cannot send fewer)');
       lr = await O.sync({ L: { up: [{ id: lid + 2, emp: O.id, type: 'Casual Leave', from: '2026-11-30', to: '2026-11-30', days: 1, chg: 1, reason: 'personal', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
       x1 = lr.state.L.find(x => x.id === lid + 2); ok(x1 && x1.days === 1 && x1.chg === 3, 'unplanned leave on a Monday counts Saturday, Sunday and Monday (3 days)');
-      lr = await O.sync({ L: { up: [{ id: lid + 3, emp: O.id, type: 'Casual Leave', from: '2099-06-05', to: '2099-06-08', days: 9, chg: 1, reason: 'trip', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
-      x1 = lr.state.L.find(x => x.id === lid + 3); ok(x1 && x1.days === 2 && x1.chg === 2 && x1.unpl === 0, 'planned leave over a weekend counts only Mon–Fri (Fri + Mon = 2 days)');
+      lr = await O.sync({ L: { up: [{ id: lid + 3, emp: O.id, type: 'Casual Leave', from: '2099-06-12', to: '2099-06-15', days: 9, chg: 1, reason: 'trip', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
+      x1 = lr.state.L.find(x => x.id === lid + 3); ok(x1 && x1.days === 2 && x1.chg === 2 && x1.unpl === 0, 'planned leave over a weekend off (2nd Saturday + Sunday) counts only Fri + Mon = 2 days');
       lr = await O.sync({ L: { up: [{ id: lid + 4, emp: O.id, type: 'Sick Leave', from: tdy, to: tdy, reason: 'fever', st: 'Pending', at: tdy, alt: E.id }], del: [] } });
       x1 = lr.state.L.find(x => x.id === lid + 4); ok(x1 && x1.unpl === 0 && x1.chg === x1.days, 'same-day sick leave is not penalised');
       /* CC: like CC in an email */
