@@ -129,7 +129,7 @@ let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c 
     const handlersOk = (html, label) => { const vm = require('vm'); const hs = [...html.matchAll(/ on\w+="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'")); let badH = 0; hs.forEach(h => { try { new vm.Script(h) } catch (e) { badH++; console.log('     bad handler:', h.slice(0, 90)) } }); ok(hs.length > 0 && !badH, label + ': ' + hs.length + ' buttons/inputs all valid') };
     ui.run('page="calls";render()'); const cp = ui.el('v').innerHTML; ok(/class="cp"/.test(cp) && /class="rbt ph"/.test(cp) && /Start a call/.test(cp), 'Calls page shows people with round call buttons'); handlersOk(cp, 'Calls page');
     ui.run('page="meet";render()'); handlersOk(ui.el('v').innerHTML, 'Meetings page');
-    handlersOk(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/<button class="ico" id="thm"[^>]*><\/button>/)[0], 'top bar');
+    handlersOk(require('./_client').html.match(/<button class="ico" id="thm"[^>]*><\/button>/)[0], 'top bar');
     const mk = makeClient(0); await mk.login('abinesh', 'emp123'); mk.run('unlockAudio()'); await mk.refresh();
     const cl = makeClient(0); await cl.login('babu', 'manager123'); cl.run('startCall([' + mk.run('uid') + '],1)'); await cl.settle(); await mk.refresh(); mk.run('callTick()');
     const cardHtml = mk.el('cring').innerHTML; ok(/rnd green/.test(cardHtml) && /rnd red/.test(cardHtml) && /Accept/.test(cardHtml) && /Decline/.test(cardHtml) && /Incoming video call/.test(cardHtml), 'incoming-call card has round Accept / Decline buttons'); handlersOk(cardHtml, 'incoming-call card');

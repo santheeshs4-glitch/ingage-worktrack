@@ -1,0 +1,32 @@
+/* ================= ATTENDANCE TRACKING: WEEKLY / MONTHLY / YEARLY ================= */
+var hV="day",HRR=["Program Manager","Team Lead","Employee"];
+function empRoles(){return isA()?["Manager","Program Manager","Team Lead","HR","CEO","Employee"]:HRR}
+function canEmp(e){return isA()||(isHR()&&HRR.indexOf(e.role)>-1)}
+function setHV(v){hV=v;render()}
+function hrTabs(){return tabs([["day","Daily"],["week","Weekly"],["month","Monthly"],["year","Yearly"]],hV,"setHV")}
+function perR(){var d=new Date(aDate+"T00:00:00"),a,b;
+if(hV==="week"){var g=(d.getDay()+6)%7;a=new Date(d);a.setDate(d.getDate()-g);b=new Date(a);b.setDate(a.getDate()+6)}
+else if(hV==="month"){a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}
+else{a=new Date(d.getFullYear(),0,1);b=new Date(d.getFullYear(),11,31)}
+return[ds(a),ds(b)]}
+function shPer(n){var d=new Date(aDate+"T00:00:00");if(hV==="week")d.setDate(d.getDate()+7*n);else if(hV==="month"){d.setDate(1);d.setMonth(d.getMonth()+n)}else{d.setDate(1);d.setFullYear(d.getFullYear()+n)}aDate=ds(d);render()}
+function dList(a,b){var o=[],d=new Date(a+"T00:00:00"),z=new Date(b+"T00:00:00");while(d<=z){o.push(ds(d));d.setDate(d.getDate()+1)}return o}
+function fD2(x){return new Date(x+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function perLbl(r){if(hV==="year")return r[0].slice(0,4);if(hV==="month")return new Date(r[0]+"T00:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});return fD2(r[0])+" – "+fD2(r[1])}
+function perStat(e,days,td){var o={p:0,l:0,a:0,v:0,u:0,m:0};days.forEach(function(d){var r=(D.A[d]||{})[e.id];if(r){if(r.s==="P"){o.p++;if(r.late)o.l++;var x=mins(r);if(x!=null)o.m+=x}else if(r.s==="A")o.a++;else o.v++}else if(!offDay(new Date(d+"T00:00:00"))&&d<=td&&!(e.joined&&d<e.joined))o.u++});var n=o.p+o.a+o.v;o.pct=n?Math.round(o.p/n*100):0;return o}
+function perRows(){var r=perR(),days=dList(r[0],r[1]),td=dy(0),E=act().filter(function(e){return(!hD||e.dept===hD)&&m(e.name+e.dept)});return{r:r,days:days,E:E,S:E.map(function(e){return{e:e,s:perStat(e,days,td)}})}}
+function expP(){var R=perRows(),rows=[["Person","Role","Department","Period","Present","Late","Absent","Leave","Not marked","Hours worked","Attendance %"]];R.S.forEach(function(x){rows.push([x.e.name,rtl(x.e),x.e.dept,perLbl(R.r),x.s.p,x.s.l,x.s.a,x.s.v,x.s.u,x.s.m?fh(x.s.m):"",x.s.pct+"%"])});dl("attendance-"+hV+"-"+R.r[0]+".csv",rows)}
+function hrPer(){var ro=!isHR(),R=perRows(),T={p:0,l:0,a:0,v:0,u:0,m:0},B=[],MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+R.S.forEach(function(x){Object.keys(T).forEach(function(k){T[k]+=x.s[k]})});var den=T.p+T.a+T.v,avg=den?Math.round(T.p/den*100):0;
+if(hV==="year"){var y=+R.r[0].slice(0,4);for(var i=0;i<12;i++)B.push({lb:MN[i],d:dList(ds(new Date(y,i,1)),ds(new Date(y,i+1,0)))})}
+else R.days.forEach(function(d){B.push({lb:hV==="week"?DN[new Date(d+"T00:00:00").getDay()]+" "+d.slice(8):d.slice(8),d:[d]})});
+B.forEach(function(b){b.p=0;b.a=0;b.v=0;b.d.forEach(function(d){var A=D.A[d]||{};R.E.forEach(function(e){var r=A[e.id];if(r){if(r.s==="P")b.p++;else if(r.s==="A")b.a++;else b.v++}})})});
+var mx=Math.max.apply(null,B.map(function(b){return b.p+b.a+b.v}).concat([1])),w=B.length*(hV==="year"?44:hV==="week"?60:24),
+seg=function(n,c){return n?'<span style="display:block;flex:'+n+';background:'+c+'"></span>':''},
+chart='<div class="tw"><div style="min-width:'+w+'px"><div style="display:flex;align-items:flex-end;gap:4px;height:150px">'+B.map(function(b){var t=b.p+b.a+b.v;return'<div style="flex:1;min-width:14px;height:100%;display:flex;flex-direction:column;justify-content:flex-end" title="'+b.lb+' · Present '+b.p+' · Absent '+b.a+' · Leave '+b.v+'"><div style="display:flex;flex-direction:column;height:'+Math.round(t/mx*100)+'%;border-radius:4px;overflow:hidden">'+seg(b.a,"#ef4444")+seg(b.v,"#7c3aed")+seg(b.p,"#16a34a")+'</div></div>'}).join("")+'</div><div style="display:flex;gap:4px;font-size:11px;margin-top:4px">'+B.map(function(b){return'<span style="flex:1;min-width:14px;text-align:center;overflow:hidden;white-space:nowrap">'+b.lb+'</span>'}).join("")+'</div></div></div>',
+rows=R.S.map(function(x){var s=x.s,e=x.e;return'<tr><td>'+av(e)+'<b>'+esc(e.name)+'</b><br><small style="margin-left:40px">'+esc(e.dept)+' · '+(e.mode||"Onsite")+'</small></td><td>'+s.p+'</td><td>'+s.l+'</td><td>'+s.a+'</td><td>'+s.v+'</td><td>'+s.u+'</td><td>'+(s.m?fh(s.m):"—")+'</td><td style="min-width:130px"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:'+s.pct+'%;background:'+(s.pct>=90?"var(--ok)":s.pct>=75?"var(--ac)":"var(--er)")+'"></i></div><small>'+s.pct+'%</small></div></td></tr>'}).join("")||'<tr><td colspan="8"><div class="empty">No people match.</div></td></tr>';
+return ph(ro?"Team Attendance":"HR Desk",({week:"Weekly",month:"Monthly",year:"Yearly"})[hV]+" attendance for everyone. Attendance % = present days ÷ marked days (weekends are not counted).")+hrTabs()+
+'<div class="card"><div class="row" style="align-items:center"><button onclick="shPer(-1)" aria-label="Previous period">‹</button><b style="min-width:180px;text-align:center">'+perLbl(R.r)+'</b><button onclick="shPer(1)" aria-label="Next period">›</button><button onclick="aDate=dy(0);render()">This '+hV+'</button><select onchange="hD=this.value;render()"><option value="">All departments</option>'+depts().map(function(d){return'<option'+(d===hD?' selected':'')+'>'+d+'</option>'}).join("")+'</select><button onclick="expP()">⬇ Export Excel</button></div></div>'+
+kp([["Attendance",avg+"%","present ÷ marked days","#1d5fe0","📈"],["Present days",T.p,T.l+" late arrivals","#16a34a","✅"],["Absent days",T.a,"in this period","#ef4444","❌"],["Leave days",T.v,"in this period","#7c3aed","🏖️"],["Not marked",T.u,"working days","#64708a","❔"]])+
+'<div class="card"><h2>'+({week:"Day by day",month:"Day by day",year:"Month by month"})[hV]+'</h2><div class="lgd"><span><b style="background:#16a34a"></b>Present</span><span><b style="background:#ef4444"></b>Absent</span><span><b style="background:#7c3aed"></b>Leave</span></div>'+chart+'</div>'+
+'<div class="card" style="margin-top:14px"><h2>Per employee</h2><div class="tw"><table><thead><tr><th>Person</th><th>Present</th><th>Late</th><th>Absent</th><th>Leave</th><th>Not marked</th><th>Hours</th><th>Attendance %</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'}

@@ -1,16 +1,17 @@
 # Work Tracker
 
 Task allocation, attendance, leave, chat and file sharing, with separate HR and CEO dashboards.
-No packages to install. Only Node.js 18 or newer is needed (https://nodejs.org).
+Needs Node.js 22.24 or newer (https://nodejs.org).
 
 ## Run in VS Code
 Open this folder in VS Code, then press **F5** (pick *Work Tracker* or *Work Tracker (demo users)*), or run `npm start` in the terminal. Then open http://localhost:3000.
 
 ## Run
-1. Put `server.js`, `index.html` and `package.json` in one folder.
-2. Open a terminal in that folder and run:
+1. Install Node.js 22.24 or newer.
+2. Open a terminal in this folder and run (the first line only once):
 
-       node server.js
+       npm install
+       npm start
 
 3. Open http://localhost:3000 in your browser.
 
@@ -37,13 +38,54 @@ Reporting line: CEO → Sri Harsha (VP) → Babu → Jeyaram → team leads (Abi
 **Admin** is a separate system account: it can change everything but is not part of the reporting line, so the CEO is the head of the organization.
 
 **Existing data (before this change)** is converted once, automatically, the next time the server starts: the person who used the `admin` login (Sri Harsha) becomes **VP** under the CEO and now signs in as **`sriharsha`**, keeping all their tasks, chats and approvals; `admin` becomes the separate Admin account. Both keep the password the `admin` login had — change one of them in *My Profile*.
-**Passwords:** anyone who signs in with a default password, or one that Admin/HR set for them, is offered a *Set your own password* dialog. It is optional: **Skip for now** closes it (it is not shown again until they sign in again). Everyone can change their password any time with **🔑 Change password** in *My Profile* (at least 6 characters, different from the current one). If someone forgets their password, Admin or HR sets a temporary one under *Team Members → Edit*.
+**Passwords:** anyone who signs in with a default password, or one that Admin/HR set for them, must choose their own before they can use the site (there is no skip; the server refuses everything else until then). Changing a password signs the person out on all other devices. Everyone can change their password any time with **🔑 Change password** in *My Profile* (at least 6 characters, different from the current one). If someone forgets their password, Admin or HR sets a temporary one under *Team Members → Edit*.
 Role titles show in full, e.g. **Vice President (VP)** for Sri Harsha. The logo is the ingage wordmark with **Work Tracking** under it, coloured to match the light or dark theme.
 Bhargavi, Pradeepa, Pooja V, Selvakumar and Visnupriya are also added to an existing `data` folder the next time the server starts (only if that username is not there yet).
 To start again from scratch, stop the server and delete the `data` folder.
 
-To try it with sample users: `node server.js --demo`
+To try it with sample users: `npm run demo`
 (manager / manager123, program / program123, lead / lead123, emp / emp123, hr / hr123, ceo / ceo123)
+
+## How it is built
+The code is in two folders. They only talk to each other through the addresses under `/api` (see [API.md](API.md)).
+
+    frontend/               what runs in the browser
+      index.html            the page; lists the css and js files in their order
+      css/                  the look, one file per part (login, chat, calendar, theme …)
+      js/                   the pages, one folder per part (tasks, leave, attendance, chat, meetings …)
+      images/, sounds/      logo; your own alert sounds
+    backend/                what runs on the server
+      server.js             starts it
+      src/config.js         all settings (.env)
+      src/app.js            the web server (Express)
+      src/routes/           the /api addresses: sign-in, live updates, photos and files, records
+      src/rules/            who may see and change what, one file per kind of record
+      src/records/          what the /api addresses accept and show
+      src/services/         sessions, online status, missed calls and reminders, sounds
+      src/data/             the data, first data, files, and stores/ (Supabase / Postgres; data/db.json until it is connected)
+      scripts/              connect to Supabase, copy data, backup, API guide
+    tests/                  npm test
+    api/index.js            entry for Vercel
+    data/, .env             your data and settings (never shared, never in git)
+
+**Changing something:** a rule about who may do what → `backend/src/rules/`. A page → `frontend/js/`. A colour or size → `frontend/css/`. A new js or css file must also be listed in `frontend/index.html`.
+The server joins the css and js files into one of each and packs them, so the page loads quickly; a change shows after reloading the page. After a change in `backend/`, restart the server (or use `npm run dev`, which does it by itself).
+
+Built with Node, Express and Supabase (Postgres); the pages are plain JavaScript.
+
+## Keep the data in Supabase
+1. In Supabase, open your project → **Connect** → **Transaction pooler** (port 6543) → copy the address.
+2. Stop the server and run `npm run connect:supabase`. Paste the address and type the database password (not shown). When the connection works it is saved in `.env` as `DATABASE_URL` (never share this file). Nothing in the database is changed.
+3. **Only if the database is empty:** `npm run import:supabase` copies the data of this computer into it (`data/` is only read, never changed).
+4. `npm start` – it should say *Data is saved in the Supabase / Postgres database*.
+
+If this is the database of the live site, this computer then works with the **live data**.
+If the database already has data, the import leaves it as it is; `npm run import:supabase -- --replace` **overwrites the whole database** with the data of this computer (a backup is made first).
+
+- **Backup:** `npm run backup` saves everything in `backups/<date>/`. Do this regularly. Keep the folder private.
+- **Going back to files:** empty `DATABASE_URL`. The site then uses `data/db.json` as it was on the day of the copy; to keep newer work, first replace the contents of `data/` with the latest backup.
+- The tables `wt_store`, `wt_blobs` and `wt_seen` are made automatically, with row level security on and no policies, so Supabase's public API cannot read them. Don't edit them by hand while the server runs.
+- With Supabase the pages check for changes every few seconds instead of keeping an open connection.
 
 ## Add the HR and CEO logins
 Sign in as admin → Team Members → Add employee → choose the role **HR** or **CEO**, set a username and password.
@@ -52,13 +94,14 @@ Everyone signs in on the same page; the role decides which menu and dashboard th
 ## Settings (optional environment variables)
 - `PORT` (default 3000), `HOST` (default 0.0.0.0)
 - `MEET_URL` video-room address for calls and meetings (default https://meet.jit.si/)
-- `DATA_DIR` where `db.json` is saved (default `./data`) — back this folder up
+These can also be written in `.env`.
+- `DATABASE_URL` (or the `POSTGRES_…` settings that the Supabase integration adds in Vercel) — see *Keep the data in Supabase*
+- `DATA_DIR` where `db.json` is saved when no database is used (default `./data`) — back this folder up
 - `COOKIE_SECURE=1` when the site is served over HTTPS
 
 ## Notes
 - Passwords are stored hashed on the server and never sent to the browser.
-- Uploaded files are kept inside `db.json`. Limit is 2 MB per file (photos are shrunk automatically).
-  For many large files, move uploads to disk or cloud storage.
+- Uploaded files are kept in `data/blobs`, or in the `wt_blobs` table of the database. Limit is 2 MB per file (photos are shrunk automatically).
 - To use from other computers, share `http://<this-computer-ip>:3000`, or put it behind HTTPS (nginx, Caddy) for internet use.
 
 ## Holidays & Compensatory Off
@@ -101,7 +144,7 @@ Use the 🌙 / ☀️ button in the top bar. Your choice is remembered in that b
 ## Sounds
 Four different sounds, all made in the browser: a short two-note chime for notifications and chat, a marimba tune for meetings, a **Teams-style bell melody for incoming calls**, and a soft ringback the caller hears. The *Sound* switch in the 🔔 panel turns all of them on or off. Previews you can play without running the site are in `sound-previews/`.
 
-**Use your own sounds:** put `call.mp3`, `meeting.mp3`, `notification.mp3` and/or `ringback.mp3` (mp3, ogg, wav or m4a) in the `sounds/` folder and reload. A file replaces the built-in sound of that name. Use only audio you have the right to use.
+**Use your own sounds:** put `call.mp3`, `meeting.mp3`, `notification.mp3` and/or `ringback.mp3` (mp3, ogg, wav or m4a) in the `frontend/sounds/` folder and reload. A file replaces the built-in sound of that name. Use only audio you have the right to use.
 
 Browsers only allow sound after you have clicked on the page once. If a page was restored without a click, a small "Click anywhere once to turn on call & meeting sounds" note appears until you do.
 
@@ -117,8 +160,16 @@ In a chat, type **@** (or press the ＠ button) and pick a name from the list: t
 - **Where it shows:** a coloured dot on each person's picture — green Available, red Busy / In a call, amber Away, grey ring Offline — in the chat list, chat header (with "last seen" for offline people; groups say how many are online), new chat and group pickers, @mention list, and the Calls page (online people first). Calling someone who appears offline warns you on the "Calling…" card.
 - Status changes reach everyone instantly. (The existing green "checked in" dot on pictures elsewhere still means attendance.)
 
+## Attendance corrections and permission rules
+- **Request correction** (Attendance page): for a missed or wrong check-in / check-out in the last 60 days. The person enters the times and a reason; their manager (or anyone above them), Admin or HR approves or rejects it. Attendance changes only when it is approved. Nobody can approve their own request.
+- **Own attendance:** check-in and check-out are recorded at the server's real time. Past days can only be changed through a request (this includes a past **On duty** day). Admin, HR and the CEO keep direct editing.
+- **Leave:** the covering colleague can only accept or refuse covering; only an approver can approve. The yearly limit of each leave type (1 Jan – 31 Dec) is checked by the server too. Only a pending request can be cancelled.
+- **Chat:** only the writer can delete a message, and only the group's creator or an Admin can change or delete a group.
+- **Notifications** show who sent them.
+
 ## Tests
-`npm test` runs the API tests (own temporary data folder, your `data/` is never touched).
+`npm test` runs all tests, a few at a time (`npm test -- chat` only those with "chat" in the name; own temporary data folder; your `data/`, `.env` and database are never touched).
+To run them on Postgres, start a local test Postgres and set `TEST_DATABASE_URL` (every test uses its own schema); `npm run test:postgres` adds the restart, two-servers, import and backup checks.
 Optional browser test (real UI, needs Playwright): `npm i -D playwright && npx playwright install chromium && npm run test:ui`.
 
 ## Profile photos (Teams-style)
@@ -132,30 +183,20 @@ Optional browser test (real UI, needs Playwright): `npm i -D playwright && npx p
 HR can add and edit Program Managers, Team Leads and Employees under *Team Members* (the server now allows what the HR screen offers). Only the Admin can add Managers, HR, CEO or change the Admin.
 
 ## Put it on Vercel
-Vercel does not keep files, so on Vercel the data lives in a **Postgres database** instead of `data/db.json`.
-Running on your own computer (`npm start`) is unchanged and needs no database.
+Vercel does not keep files, so the data must be in a database.
 
-1. **Create a Postgres database** (either one works):
-   - *Vercel:* your project → **Storage** → **Create Database** → Postgres (Neon) → connect it to this project. Vercel adds `DATABASE_URL` for you.
-   - *Supabase:* project → **Connect** → *Transaction pooler* connection string (port 6543). Put your database password in it, then in Vercel → **Settings → Environment Variables** add `DATABASE_URL` with that value.
-2. **Redeploy** (Deployments → ⋯ → Redeploy). The app creates its tables (`wt_store`, `wt_blobs`, `wt_seen`) by itself.
-   With an empty database the first login is **admin / admin123**.
-3. **Optional – copy the data from this computer** (people, tasks, chats, photos, files) into the database, once:
-
-       $env:DATABASE_URL="postgres://...your connection string..."
-       npm install
-       node scripts/import-to-postgres.js
-
-   If the site was already used, add `--replace` to overwrite what is in the database. Everyone signs in again afterwards (passwords stay the same).
+1. Set up Supabase as in *Keep the data in Supabase*.
+2. In Vercel → **Settings → Environment Variables** add `DATABASE_URL` with the Transaction pooler address, or connect the Supabase integration, which adds the `POSTGRES_…` settings by itself.
+3. **Redeploy** (Deployments → ⋯ → Redeploy).
 
 Notes for Vercel
-- Until `DATABASE_URL` is set, the site answers "The database is not connected yet".
+- Until a database is set, the site answers "The database is not connected yet".
 - There is no always-open live connection on Vercel; pages check for changes every 3 seconds (every second during a call), so messages and calls arrive within a few seconds.
 - Each file upload must stay under about 3 MB (Vercel's 4.5 MB request limit). Use a Drive link for bigger files.
 - Attached files and photos are stored apart from the main data (`/api/file/...`, `/api/photo/...`), so page updates stay small. On your own computer they are kept in `data/blobs`.
 
 ## Organization: roles, departments, appraisals, salary
-- **Role titles** (Team Members → Edit → *Role title*): CEO, SVP, VP, AVP / General Manager, General Manager, Program Manager, Project Manager, Master Trainer, Senior Trainer, Junior Trainer, Trainer. Each title sets a fixed **access level** that the server enforces:
+- **Role titles** (Team Members → Edit → *Role title*): CEO, SVP, VP, AVP / General Manager, General Manager, Program Manager, Project Manager, Master Trainer, Senior Trainer, Junior Trainer, Trainer, Intern. Each title sets a fixed **access level** that the server enforces:
 
   | Role title | Access level |
   |---|---|
@@ -163,10 +204,10 @@ Notes for Vercel
   | SVP, VP, AVP / General Manager, General Manager | Manager |
   | Program Manager, Project Manager | Program Manager |
   | Master Trainer, Senior Trainer | Team Lead |
-  | Junior Trainer, Trainer | Employee |
+  | Junior Trainer, Trainer, Intern | Employee |
 
   Admin sees the full list with what each level can do under **Roles & Access**. HR can give Program Manager, Team Lead and Employee access; higher levels are Admin-only.
-- **Reporting line:** anyone ranked above a person can be their manager (CEO → SVP → VP → … → Trainer), never someone in their own team. The **Org chart** tab in *Team Members* (the CEO's *Organization* page) shows the whole tree from the CEO down; managers and team leads see their own part. Click a person for their contact card.
+- **Reporting line:** anyone ranked above a person can be their manager (CEO → SVP → VP → … → Trainer → Intern), never someone in their own team. The **Org chart** tab in *Team Members* (the CEO's *Organization* page) shows the whole tree from the CEO down; managers and team leads see their own part. Click a person for their contact card.
 - **Departments** (Admin / HR): add, rename (moves its people and projects), set a head, remove when empty. Each department shows people, projects, open tasks, completion and work modes. Projects can belong to a department.
 - **Work mode:** Onsite, Remote or **Hybrid**.
 - **Daily tasks:** *+ New Task* → *Daily task* for everyday work that is not part of a project; they appear under **📅 Daily tasks** in Projects & Tasks.
@@ -178,7 +219,7 @@ Notes for Vercel
 - **Adding a person:** *Role title*, *Access level*, *Reports to*, *Department* and *Designation* (boxes marked ▾) can be picked from the list or typed. Clicking a box shows the whole list; anything new you type (a role title, department or designation) appears in the list next time. Typing an access level or a role title such as "vp" finds the matching access level; typing a name in *Reports to* finds that person (only people ranked above can be chosen; the CEO reports to nobody). A typed role title keeps the access level you choose; a typed new department is added to the Departments list. **Username and password are required** for every new person (password at least 6 characters); they can choose their own password after signing in.
 
 ## Attendance: on duty, active / idle time, staying signed in
-- **On duty (outside the office):** trainers at a college, client visits and so on use **🚗 On duty** (Dashboard, or *Attendance → 🚗 On duty (any date)*). Choose the **date** – today checks you in now, a **past date** records a day you missed checking in (with the check-in and check-out times), a **future date** plans it ("On duty (planned)"; check in on that day as usual). Enter the **college name**, the **course name** (both remember earlier entries) and the **training day (Day 1 to 12)**. Their manager gets a notification. Attendance shows **On duty · 🏫 college · course · Day 3 of 12**; the attendance report has college, course and training day. No location or map is recorded.
+- **On duty (outside the office):** trainers at a college, client visits and so on use **🚗 On duty** (Dashboard, or *Attendance → 🚗 On duty (any date)*). Choose the **date** – today checks you in now, a **past date** goes to your manager for approval (with the check-in and check-out times), a **future date** plans it ("On duty (planned)"; check in on that day as usual). Enter the **college name**, the **course name** (both remember earlier entries) and the **training day (Day 1 to 12)**. Their manager gets a notification. Attendance shows **On duty · 🏫 college · course · Day 3 of 12**; the attendance report has college, course and training day. No location or map is recorded.
 - **Active and idle time:** while someone is checked in and the Work Tracker is open, each minute counts as *active* (mouse or keyboard used on the site in that minute) or *idle*. After **30 idle minutes** it asks "Are you still working?" (I'm back / Check out now). Attendance shows *Active … · Idle …*, also in the attendance report. **Work in other tabs and programs (automatic):** activity is counted in every tab and program with nothing to click. In Chrome and Edge the site uses the browser's idle detection (the browser may show its own one-time *Allow* prompt on your first click after signing in); a minute counts as idle only after 3 minutes with no mouse or keyboard anywhere on the computer. In other browsers, time in other tabs counts as active for up to an hour after you last used the Work Tracker. Minutes are never skipped: if the browser slows the page down in the background, the missed minutes are added; a long gap (computer asleep, browser closed) counts as idle.
 - **Staying signed in:** closing the tab or browser, or restarting the computer, does not sign anyone out or check them out. *Remember me* is on by default (30 days); without it the sign-in lasts a day.
 - **Work mode / work focus:** managers and team leads can change these for their own team, and HR for anyone except the Admin account (this was refused before, while the notification still went out).

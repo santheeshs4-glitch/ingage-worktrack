@@ -33,10 +33,11 @@ async function listen(ck, ms) { const ac = new AbortController(), r = await fetc
     await b.sync({ K: { up: [Object.assign({}, k, { r: { [b.id]: { s: 'acc' } } })], del: [] } }); r = await a.state(); ok(r.pr[b.id][0] === 'c' && r.pr[a.id][0] === 'c', 'both people show “In a call”');
     await b.set({ s: 'busy' }); r = await a.state(); ok(r.pr[b.id][0] === 'b', 'Busy stays Busy during a call'); await b.set({ s: 'available' });
     await a.sync({ K: { up: [Object.assign({}, k, { st: 'Ended' })], del: [] } }); r = await a.state(); ok(r.pr[b.id][0] === 'a', 'back to Available when the call ends');
+    if (!process.env.TEST_DATABASE_URL) { /* with the shared database the pages check every few seconds: there is no open connection to test */
     console.log('Live updates');
     const ls = await listen(a.ck, 3000); await sleep(400); const cs = await listen(c.ck, 1500); await sleep(500); await c.set({ s: 'busy' });
     const txt = await ls.text(); ok(new RegExp('event: pr\\ndata: .*"' + c.id + '":\\["a",0\\]').test(txt), 'others are told instantly when someone comes online'); ok(new RegExp('event: pr\\ndata: .*"' + c.id + '":\\["b",0\\]').test(txt), 'and when someone changes status');
-    cs.stop(); await sleep(1400); r = await a.state(); ok(r.pr[c.id][0] === 'o', 'closing the page makes them Offline once their activity times out');
+    cs.stop(); await sleep(1400); r = await a.state(); ok(r.pr[c.id][0] === 'o', 'closing the page makes them Offline once their activity times out'); }
   } catch (e) { bad++; console.log('ERROR', e) }
   srv.kill(); console.log('\n' + pass + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
 })();

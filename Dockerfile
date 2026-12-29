@@ -1,8 +1,10 @@
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
-COPY package.json server.js index.html ./
-COPY sounds ./sounds
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY backend ./backend
+COPY frontend ./frontend
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data TZ=Asia/Kolkata
 VOLUME /data
 EXPOSE 3000
-CMD ["node","server.js"]
+CMD ["node","backend/server.js"]

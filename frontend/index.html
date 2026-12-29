@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("ing4_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<title>InGage Technologies – WorkTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/uploads.css">
+<link rel="stylesheet" href="css/animation.css">
+<link rel="stylesheet" href="css/add-ons.css">
+<link rel="stylesheet" href="css/calendar.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/task-tools.css">
+<link rel="stylesheet" href="css/dialogs.css">
+<link rel="stylesheet" href="css/task-steps.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/meetings.css">
+<link rel="stylesheet" href="css/calls.css">
+<link rel="stylesheet" href="css/layout.css">
+</head><body>
+<div id="lg"><div class="lcard">
+<div class="lleft"><span class="c c1"></span><span class="c c3x"></span><span class="c c2x"></span>
+<div class="lw"><div class="lbrand" id="lbrand"></div><h2>WELCOME</h2><h3>INGAGE TECHNOLOGIES · WORK TRACKING</h3><p>One login for everyone. Admin, managers, team leads and employees each see the right tools for their role.</p></div></div>
+<div class="lright"><h1>Sign in</h1><p class="ls" id="lls">Admin, Manager, Team Lead, HR, CEO and Employee sign in here</p>
+<div class="inp"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z"/></svg><input id="lu" placeholder="User Name" autocomplete="username"></div>
+<div class="inp"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.2 0h5.6V7a2.8 2.8 0 0 0-5.6 0zM12 14a1.8 1.8 0 0 0-.9 3.3V19h1.8v-1.7A1.8 1.8 0 0 0 12 14z"/></svg><input id="lp" type="password" placeholder="Password" autocomplete="current-password" onkeyup="if(event.key==='Enter')login()"><b id="shw" onclick="showPw()">SHOW</b></div>
+<div class="rm"><label><input type="checkbox" id="lr" checked> Remember me</label><a onclick="toast('Please ask your admin to reset your password.')">Forgot Password?</a></div>
+<button class="sin" onclick="login()">Sign in</button>
+<p id="le"></p><div class="lhint" id="lh"></div>
+<div class="su">Don't have an account? <a onclick="toast('Your admin adds new employees.')">Ask your admin</a></div>
+<span class="c4"></span></div></div></div>
+<div class="app" id="app"><nav class="side"><div class="brand" id="brand"></div><div id="nav" style="display:contents"></div></nav>
+<div><div class="top"><button onclick="$('app').classList.toggle('col')" title="Menu">☰</button><input id="q" placeholder="Search tasks, employees..." oninput="q=this.value.toLowerCase();if(page!=='chat')render()"><div class="sp"></div><span id="nmc" class="nmc" onclick="go('meet')" title="Open Meetings"></span><button class="p" id="newb" onclick="pre=0;openAssign()">+ New Task</button>
+<button class="ico" id="thm" onclick="togTheme()" type="button"></button>
+<div class="bell lvb" id="lvbb" onclick="togLN()" title="Leave messages" role="button" aria-label="Leave messages" style="display:none"><span aria-hidden="true">🏖️</span><b id="lbg">0</b></div><div class="bell" id="bellb" onclick="togNP()" title="Notifications" role="button" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b id="bg">0</b></div><span id="me" style="white-space:nowrap"></span><button onclick="logout()">Logout</button></div>
+<div class="main" id="v"></div></div></div>
+<div id="md"></div><div id="ts" class="toast"></div><div id="np" class="np" style="display:none"></div><div id="pops" class="pops" aria-live="polite"></div>
+<!-- the page code, in this order (the server sends all of them as one file, see backend/src/http/frontend.js) -->
+<script src="js/core/basics.js"></script>
+<script src="js/core/logo.js"></script>
+<script src="js/core/sync.js"></script>
+<script src="js/chat/notifications.js"></script>
+<script src="js/chat/chat.js"></script>
+<script src="js/shared/uploads.js"></script>
+<script src="js/shared/animation.js"></script>
+<script src="js/reports/hr-analytics.js"></script>
+<script src="js/attendance/tracking.js"></script>
+<script src="js/dashboards/ceo.js"></script>
+<script src="js/dashboards/portals.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/shared/dialogs.js"></script>
+<script src="js/dashboards/dashboards.js"></script>
+<script src="js/people/team.js"></script>
+<script src="js/people/person-form.js"></script>
+<script src="js/tasks/workload.js"></script>
+<script src="js/tasks/tasks.js"></script>
+<script src="js/tasks/people-picker.js"></script>
+<script src="js/tasks/edit-reassign-hold.js"></script>
+<script src="js/tasks/filters.js"></script>
+<script src="js/people/profile.js"></script>
+<script src="js/attendance/attendance.js"></script>
+<script src="js/leave/leave.js"></script>
+<script src="js/leave/permission.js"></script>
+<script src="js/reports/reports.js"></script>
+<script src="js/people/roles.js"></script>
+<script src="js/reports/excel.js"></script>
+<script src="js/people/org-chart.js"></script>
+<script src="js/people/departments.js"></script>
+<script src="js/people/appraisals.js"></script>
+<script src="js/people/salary.js"></script>
+<script src="js/reports/more-excel.js"></script>
+<script src="js/login/first-password.js"></script>
+<script src="js/login/login.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/shared/online-status.js"></script>
+<script src="js/shared/theme.js"></script>
+<script src="js/meetings/meetings.js"></script>
+<script src="js/meetings/sounds.js"></script>
+<script src="js/meetings/calls.js"></script>
+<script src="js/chat/links-and-alerts.js"></script>
+<script src="js/tasks/self-assign.js"></script>
+<script src="js/calendar/holidays.js"></script>
+<script src="js/calendar/year-bar.js"></script>
+<script src="js/leave/comp-off.js"></script>
+</body></html>

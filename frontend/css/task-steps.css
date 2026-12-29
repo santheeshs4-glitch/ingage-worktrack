@@ -1,0 +1,28 @@
+/* ---- clearer step tracker ---- */
+/* the stepper's "done" class (.dn) clashed with a dashboard class of the same name, which turned each step sideways */
+.stp>div{display:flex!important;flex-direction:column;align-items:center;flex-wrap:nowrap!important;gap:0!important}.stp>div b{margin-top:2px}.stp>div small{white-space:nowrap}
+/* ---- compact filter bar ---- */
+.fp{margin:0 0 14px;border-bottom:1px solid var(--bd)}
+.fp .fst{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;margin-bottom:-1px}
+.fp .fst .tabs{display:flex;flex-wrap:nowrap;gap:2px;margin:0}
+.fp .fst .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:9px 10px;font-weight:600;font-size:13px;color:var(--mu);white-space:nowrap}
+.fp .fst .tabs button:hover{color:var(--tx);filter:none}
+.fp .fst .tabs button.on{background:none;color:var(--ac);border-bottom-color:var(--ac)}
+.fp .fst .tabs .tn{background:rgba(120,135,160,.18);color:inherit;font-size:11px;padding:0 7px;margin-left:5px}
+.fp .fst .tabs .on .tn{background:rgba(29,95,224,.14)}
+.ftb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0}
+.ftb select,.ftb input[type=date]{width:auto;min-width:0;padding:6px 10px;font-size:13px;border-radius:9px;background:var(--card);margin:0}
+.ftb select.act,.ftb input.act{border-color:var(--ac);color:var(--ac);font-weight:600}
+.ftb .fnav{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:9px;background:var(--card);padding:1px}
+.ftb .fnav button{border:0;background:none;padding:4px 9px;font-size:15px;line-height:1}
+.ftb .fnav .rl{font-size:12.5px;font-weight:600;padding:0 6px;white-space:nowrap}
+.ftb .tg{border-radius:9px;padding:6px 11px;font-size:13px;background:var(--card)}.ftb .tg.on{background:rgba(29,95,224,.1);border-color:var(--ac);color:var(--ac);font-weight:600}
+.ftb .fsp{flex:1}
+.ftb .fcnt{font-size:12.5px;color:var(--mu);white-space:nowrap}.ftb .fcnt b{color:var(--tx)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 0 12px}
+.fx{display:inline-flex;align-items:center;gap:2px;background:rgba(29,95,224,.1);color:var(--ac);border-radius:99px;padding:2px 3px 2px 10px;font-size:12px;font-weight:600}.fx button{border:0;background:transparent;padding:0 7px;font-size:15px;line-height:1.2;color:inherit;cursor:pointer}
+.fchips .clr{border:0;background:none;color:var(--er,#dc2626);font-size:12.5px;font-weight:600;padding:2px 6px}
+@media(max-width:700px){.ftb .fsp{display:none}.ftb select{flex:1 1 130px}}
+/* ---- reassignment history ---- */
+.tl{border-left:2px solid var(--bd);margin:10px 0 4px 8px;padding-left:18px}.tl>div{position:relative;margin:0 0 14px;font-size:13.5px}.tl>div:before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--ac);border:2px solid var(--card)}.tl>div.cur:before{background:var(--ok)}.tl small{display:block;color:var(--mu)}
+.clp.rh{cursor:pointer;background:rgba(124,58,237,.12);color:#6d28d9}

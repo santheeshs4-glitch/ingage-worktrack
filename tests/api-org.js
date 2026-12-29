@@ -57,6 +57,8 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
     ok(r.msgs.length && !r.state.E.some(e => e.id === 777005), 'the password must be at least 6 characters');
     r = await H.sync(up('E', { id: 777006, _pw: 'Start123', name: 'Custom Title', u: 'customt', role: 'Employee', rt: 'Lab Assistant', mgr: s.E.find(e => e.u === 'abishek').id, dept: 'Robotics Lab' }));
     const ct = r.state.E.find(e => e.id === 777006); ok(ct && ct.rt === 'Lab Assistant' && ct.dept === 'Robotics Lab' && ct.role === 'Employee', 'a typed role title and department are kept (access level stays as chosen)');
+    r = await H.sync(up('E', { id: 777007, _pw: 'Start123', name: 'New Intern', u: 'newintern', role: 'Employee', rt: 'Intern', mgr: s.E.find(e => e.u === 'abishek').id, dept: 'Development' }));
+    const it = r.state.E.find(e => e.id === 777007); ok(!r.msgs.length && it && it.rt === 'Intern' && it.role === 'Employee', 'HR can add an Intern (Employee access)');
     console.log('Work mode changes are saved (not only notified)');
     { let st = await L.state(), mem = st.E.find(e => e.id === O.id);
       r = await L.sync({ E: { up: [Object.assign({}, mem, { mode: 'Remote' })], del: [] }, N: { up: [{ id: 'nm1', to: O.id, tx: 'Abishek set your work mode to Remote', at: Date.now(), rd: 0, p: 'prof', s: '', ty: 'info' }], del: [] } });
@@ -109,7 +111,7 @@ const up = (c, x) => ({ [c]: { up: [x], del: [] } }), del = (c, k) => ({ [c]: { 
       ok(H.filter(h => h.d.startsWith('2027')).length === 16, 'no 2027 holiday is added twice'); }
     console.log('Auto check-out at 23:59');
     { const yd = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date(Date.now() - 864e5));
-      await O.sync({ A: { up: [{ d: yd, e: O.id, r: { s: 'P', in: '10:05', late: true } }], del: [] } });
+      await H.sync({ A: { up: [{ d: yd, e: O.id, r: { s: 'P', in: '10:05', late: true } }], del: [] } });
       const a = (await A.state()).A[yd][O.id]; ok(a.out === '23:59' && a.ao === 1, 'a day left checked in is closed automatically at 23:59 (marked as auto check-out)'); }
     console.log('Supporting person on a task');
     { const st0 = await L.state(), mad = st0.E.find(e => e.u === 'madhan');

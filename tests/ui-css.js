@@ -1,9 +1,7 @@
 // Guards against style mistakes that break the look of existing screens (found by a screenshot): class-name clashes, wrong colour scheme, menu icons.
-const fs = require('fs'), path = require('path');
-const { makeClient, startServer } = require('./_client');
+const { makeClient, startServer, html, MAIN, CSS: css } = require('./_client');
 const PORT = process.argv[2] || 3221;
 let pass = 0, bad = 0; const ok = (c, m) => { c ? pass++ : bad++; console.log(c ? '  PASS' : '  FAIL', m) };
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@][^{}]*)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
 (async () => {
   console.log('Styles');
@@ -17,7 +15,7 @@ const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@][^{}]*)\
   ok(/#me\{display:flex[^}]*flex:none/.test(css), 'user name block never shrinks under the Logout button');
   ok(/\.top #q\{min-width:0\}/.test(css), 'search box shrinks first when the top bar is tight');
   console.log('Code');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/g).pop(), names = [...script.matchAll(/^function ([\w$]+)\(/gm)].map(m => m[1]), seen = {}; names.forEach(n => { seen[n] = (seen[n] || 0) + 1 });
+  const script = MAIN, names = [...script.matchAll(/^function ([\w$]+)\(/gm)].map(m => m[1]), seen = {}; names.forEach(n => { seen[n] = (seen[n] || 0) + 1 });
   const dup = Object.keys(seen).filter(n => seen[n] > 1); ok(!dup.length, 'no function is defined twice (a second one silently replaces the first)' + (dup.length ? ': ' + dup.join(', ') : ''));
   const srv = await startServer(PORT);
   try {

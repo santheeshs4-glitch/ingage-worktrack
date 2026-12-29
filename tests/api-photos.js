@@ -14,7 +14,7 @@ async function login(u, p) {
     sync: async patch => (await fetch(base + '/api/sync', { method: 'POST', headers: H, body: JSON.stringify({ patch }) })).json() };
 }
 (async () => {
-  const PG = !!process.env.DATABASE_URL, DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'wtp-')); let srv = await startServer(PORT, { DATA_DIR: DATA });
+  const DB = !!process.env.TEST_DATABASE_URL, DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'wtp-')); let srv = await startServer(PORT, { DATA_DIR: DATA });
   try {
     const a = await login('admin', 'admin123'), b = await login('abinesh', 'emp123'), c = await login('pooja', 'emp123'), h = await login('hr', 'hr123');
     console.log('Your own photo');
@@ -50,7 +50,7 @@ async function login(u, p) {
     r = await b.sync({ E: { up: [Object.assign({}, en, { desig: 'X' })], del: [] } }); ok(r.msgs.length && r.state.E.find(e => e.id === nid).desig !== 'X', "an employee can't edit other people");
     console.log('Saved to disk');
     const st0 = await c.state(), pc = st0.E.find(e => e.id === c.id).pv;
-    if (!PG) { const pf = path.join(DATA, 'blobs', 'photo-' + c.id); ok(fs.existsSync(pf) && fs.readFileSync(pf + '.type', 'utf8') === 'image/jpeg', 'the photo is written to the data folder straight away'); }
+    if (!DB) { const pf = path.join(DATA, 'blobs', 'photo-' + c.id); ok(fs.existsSync(pf) && fs.readFileSync(pf + '.type', 'utf8') === 'image/jpeg', 'the photo is written to the data folder straight away'); }
     console.log('Attached files are kept apart from the main data');
     const HTML = 'data:text/html;base64,' + Buffer.from('<script>alert(1)</script>').toString('base64'), PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 test').toString('base64');
     r = await b.sync({ C: { up: [{ id: 'dm-files', t: 'dm', m: [b.id, c.id], by: b.id, msgs: [{ id: 'm1', by: b.id, tx: 'files', at: Date.now(), fl: [{ id: 'f1', n: 'page.html', ty: 'text/html', sz: 25, d: HTML }, { id: 'f2', n: 'doc.pdf', ty: 'application/pdf', sz: 13, d: PDF }] }], rd: {}, lat: Date.now(), at: Date.now() }], del: [] } });

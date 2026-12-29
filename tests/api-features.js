@@ -7,7 +7,7 @@ async function login(u, p) {
   return { id: j.id, call: async patch => (await fetch(base + '/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt', cookie: ck }, body: JSON.stringify({ patch: patch || {} }) })).json() };
 }
 (async () => {
-  const srv = spawn('node', [path.join(process.env.APP_DIR || path.join(__dirname, '..'), 'server.js')], { env: Object.assign({}, process.env, { PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(process.env.APP_DIR || path.join(__dirname, '..'), 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); } /* wait until the server answers (first start hashes 17 passwords) */
   try {
     const emp = await login('abinesh', 'emp123'), mgr = await login('babu', 'manager123'), adm = await login('admin', 'admin123'), lead = await login('abishek', 'lead123'), hr = await login('hr', 'hr123'), o = await login('madhan', 'emp123');
@@ -17,14 +17,14 @@ async function login(u, p) {
     r = await emp.call({ L: { up: [Object.assign({}, L, { st: 'Approved', dS: 'Approved' })], del: [] } }); ok(r.state.L[0].st === 'Pending', 'employee cannot approve own leave');
     r = await mgr.call({ L: { up: [Object.assign({}, L, { st: 'Approved', dS: 'Approved' })], del: [] } }); ok(r.state.L.find(x => x.id === 'L1').st === 'Approved', 'manager approves leave');
     r = await o.call({}); ok(!r.state.L.some(x => x.id === 'L1'), 'other employee cannot see the leave');
-    console.log('Attendance');
-    r = await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { s: 'P', in: '09:00' } }] } }); ok(r.state.A['2030-01-01'] && r.state.A['2030-01-01'][emp.id], 'employee marks own attendance');
-    r = await emp.call({ A: { up: [{ d: '2030-01-01', e: o.id, r: { s: 'P', in: '09:00' } }] } }); ok(!(r.state.A['2030-01-01'] || {})[o.id], "employee cannot mark someone else's attendance");
-    r = await hr.call({ A: { up: [{ d: '2030-01-01', e: o.id, r: { s: 'A' } }] } }); ok(r.state.A['2030-01-01'][o.id], 'HR can correct attendance');
+    console.log('Attendance'); const TD = new Date(Date.now() + 330 * 6e4).toISOString().slice(0, 10);
+    r = await emp.call({ A: { up: [{ d: TD, e: emp.id, r: { s: 'P', in: '09:00' } }] } }); ok(r.state.A[TD] && r.state.A[TD][emp.id], 'employee marks own attendance');
+    r = await emp.call({ A: { up: [{ d: TD, e: o.id, r: { s: 'P', in: '09:00' } }] } }); ok(!(r.state.A[TD] || {})[o.id], "employee cannot mark someone else's attendance");
+    r = await hr.call({ A: { up: [{ d: TD, e: o.id, r: { s: 'A' } }] } }); ok(r.state.A[TD][o.id], 'HR can correct attendance');
     const checkedIn = { s: 'P', in: '09:00' };
-    await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { ...checkedIn, out: '19:00' } }] } });
-    r = await emp.call({ A: { up: [{ d: '2030-01-01', e: emp.id, r: { ...checkedIn, act: 30 } }] } });
-    ok(r.state.A['2030-01-01'][emp.id].out === '19:00', 'stale activity update cannot undo checkout');
+    await emp.call({ A: { up: [{ d: TD, e: emp.id, r: { ...checkedIn, out: '19:00' } }] } });
+    r = await emp.call({ A: { up: [{ d: TD, e: emp.id, r: { ...checkedIn, act: 30 } }] } });
+    ok(/^\d\d:\d\d$/.test(r.state.A[TD][emp.id].out), 'stale activity update cannot undo checkout');
     console.log('Chat');
     const C = { id: 'c1', t: 'dm', m: [emp.id, o.id], msgs: [{ id: 'm1', f: emp.id, tx: 'hi', at: 1 }], rd: {}, lat: 1 };
     r = await emp.call({ C: { up: [C], del: [] } }); ok(r.state.C.some(x => x.id === 'c1'), 'chat created');

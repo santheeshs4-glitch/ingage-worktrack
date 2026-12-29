@@ -12,7 +12,7 @@ let seq = 9000;
 const mk = o => Object.assign({ id: ++seq, title: 't' + seq, project: 'Alpha', pri: 'Medium', due: '2030-01-01', st: 'Pending', pr: 0, hrs: 4, inst: '', fl: [], dl: [], req: 0, note: '', rr: '', rej: '', ev: { as: '2030-01-01 09:00' } }, o);
 const T = (r, id) => (r.state.T || []).find(x => x.id === id);
 (async () => {
-  const srv = spawn('node', [path.join(ROOT, 'server.js')], { env: Object.assign({}, process.env, { PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   try {
     const adm = await login('admin', 'admin123'), mgr = await login('babu', 'manager123'), pm = await login('jeyaram', 'lead123'), lead = await login('abishek', 'lead123');

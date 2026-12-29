@@ -1,0 +1,4 @@
+/* ===== theme toggle ===== */
+.thm{width:auto;padding:6px 10px;font-size:16px;line-height:1;border-radius:99px;flex:none}
+html.tx *{transition:background-color .25s,border-color .25s,color .25s!important}
+:root[data-theme="dark"] .toast{background:#e8ecf5;color:#0c1220}

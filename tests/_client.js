@@ -1,8 +1,11 @@
-// Shared helpers: run the real index.html script against the real server inside a fake DOM (no browser needed).
+// Shared helpers: run the real page code against the real server inside a fake DOM (no browser needed).
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const html = fs.readFileSync(process.env.INDEX_FILE || path.join(ROOT, 'index.html'), 'utf8'), scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), MAIN = scripts[scripts.length - 1];
+/* the page exactly as the server puts it together: index.html, and its css and js files in the order they are listed there */
+const FRONT = path.join(ROOT, 'frontend'), html = fs.readFileSync(path.join(FRONT, 'index.html'), 'utf8');
+const joined = re => [...html.matchAll(re)].map(m => fs.readFileSync(path.join(FRONT, m[1]), 'utf8')).join('\n');
+const MAIN = joined(/<script src="(js\/[^"]+)">/g), CSS = joined(/<link rel="stylesheet" href="(css\/[^"]+)">/g);
 let base = '';
 class El {
   constructor(id) { this.id = id; this.innerHTML = ''; this.textContent = ''; this.value = ''; this.checked = false; this.style = {}; this.dataset = {}; this.className = ''; this.attrs = {};
@@ -35,8 +38,8 @@ function makeClient(offset) {
 
 async function startServer(port, env) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'wtc-')); base = 'http://127.0.0.1:' + port;
-  const srv = spawn('node', [path.join(ROOT, 'server.js')], { env: Object.assign({}, process.env, { PORT: port, DATA_DIR: data }, env || {}), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT: port, DATA_DIR: data }, env || {}), stdio: 'pipe' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await sleep(100) }
   return srv;
 }
-module.exports = { makeClient, startServer, sleep, ROOT };
+module.exports = { makeClient, startServer, sleep, ROOT, html, MAIN, CSS };

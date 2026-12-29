@@ -15,7 +15,7 @@ const nav = (page, t) => page.click('#nav a:has-text("' + t + '")');
 const shot = async (page, n) => { if (SHOTS) await page.waitForTimeout(900), await page.screenshot({ path: path.join(SHOTS, n + '.png') }) };
 const rows = page => page.$$eval('#v tbody tr.hv', r => r.length);
 (async () => {
-  const srv = spawn('node', [path.join(ROOT, 'server.js')], { env: Object.assign({}, process.env, { PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   const browser = await chromium.launch();
   try {

@@ -1,0 +1,12 @@
+/* ---------- Org chart (shown in Team Members → Org chart) ---------- */
+function orgTops(){var E=allAct().filter(function(e){return e.role!=="Admin"});return E.filter(function(e){var m=emp(e.mgr);return!e.mgr||!m.id||m.status!=="Active"||m.role==="Admin"||m.id===e.id}).sort(function(a,b){return rankOf(a)-rankOf(b)})}
+function orgTree(roots){var E=allAct().filter(function(e){return e.role!=="Admin"}),seen={};
+var node=function(e){if(seen[e.id])return"";seen[e.id]=1;var k=E.filter(function(x){return x.mgr==e.id&&x.id!==e.id}).sort(byRank),ot=openT(e).length;
+return'<li><div class="orn" role="button" tabindex="0" onclick="pCard('+e.id+')" onkeydown="if(event.key===\'Enter\')pCard('+e.id+')">'+avOn(e)+'<div><b>'+esc(e.name)+'</b><small>'+esc(rtl(e))+(e.dept?' · '+esc(e.dept):'')+' · '+(e.mode||"Onsite")+'</small></div><span class="orc" title="Direct reports · open tasks">'+(k.length?k.length+' 👥 · ':'')+ot+' open</span></div>'+(k.length?'<ul>'+k.map(node).join("")+'</ul>':'')+'</li>'};
+return'<div class="orgw"><ul class="org">'+roots.map(node).join("")+'</ul></div>'}
+function orgAdm(){var ad=allAct().filter(function(e){return e.role==="Admin"});return ad.length?'<small class="mu" style="display:block;margin-top:10px">System administration (not part of the reporting line): '+ad.map(function(e){return esc(e.name)}).join(", ")+'</small>':''}
+/* ---------- Roles & access ---------- */
+function pgRoles(){var E=allAct(),n=function(f){return E.filter(f).length};
+var rows=RT.map(function(x){return'<tr><td>'+rb(rtName(x[0]))+'</td><td>'+rb(x[1])+'</td><td>'+n(function(e){return e.rt===x[0]})+'</td><td><small>'+esc(ACC[x[1]])+'</small></td></tr>'}).join("");
+var base=["Admin","CEO","Manager","Program Manager","Team Lead","HR","Employee"].map(function(r){return'<tr><td>'+rb(r)+'</td><td>'+n(function(e){return e.role===r})+'</td><td><small>'+esc(ACC[r])+'</small></td></tr>'}).join("");
+return ph("Roles & Access","Each role title gives a fixed access level. Set a person's role title in Team Members → Edit.")+'<div class="card"><h2>Role titles</h2><div class="tw"><table><thead><tr><th>Role title</th><th>Access level</th><th>People</th><th>What they can do</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><div class="card"><h2>Access levels</h2><div class="tw"><table><thead><tr><th>Access level</th><th>People</th><th>What they can do</th></tr></thead><tbody>'+base+'</tbody></table></div><small class="mu">The server checks every change against these access levels, so nobody can do more than their role allows.</small></div>'}

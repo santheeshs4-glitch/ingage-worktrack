@@ -18,6 +18,9 @@ const USERS = [['admin', 'admin123'], ['babu', 'manager123'], ['jeyaram', 'lead1
         ok(r.h.length > 50 && !bad2.length, pg + ' renders' + (bad2.length ? ' — contains ' + [...new Set(bad2)].join(',') : ''));
       }
     }
+    const h = makeClient(0); await h.login('hr', 'hr123');
+    ok(h.run('rtList()').includes('Intern') && h.run('acKey("intern")') === 'Employee', 'Intern is in the role titles and gets Employee access');
+    ok(h.run('mgrList("Employee","Intern",0).some(function(e){return e.role==="Team Lead"})') && !h.run('mgrList("Employee","Trainer",0).some(function(e){return e.rt==="Intern"})'), 'an Intern reports to someone above, and nobody reports to an Intern');
   } catch (e) { bad++; console.log('ERROR', e) }
   srv.kill(); console.log('\n' + pass + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
 })();

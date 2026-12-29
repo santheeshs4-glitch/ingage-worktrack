@@ -1,5 +1,5 @@
 // Renders the real sound code (note lists → oscillators → gains) to audio samples, checks pitch / loudness / length, and can write WAV previews.
-// Usage: node tests/sounds.js [port]      PREVIEW_DIR=./sound-previews node tests/sounds.js   (writes .wav files you can play)
+// Usage: node tests/sounds.js [port]      PREVIEW_DIR=./frontend/sounds/examples node tests/sounds.js   (writes .wav files you can play)
 const fs = require('fs'), path = require('path');
 const { makeClient, startServer } = require('./_client');
 const PORT = process.argv[2] || 3219, SR = 22050;
