@@ -21,3 +21,28 @@ th{white-space:nowrap}.pcell{display:flex;align-items:center;gap:10px;min-width:
 .pmh{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--mu);font-weight:600;padding:8px 10px 4px}
 .pmi{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer}.pmi:hover,.pmi.on{background:var(--bg)}.pmi b{display:block;font-size:13.5px}.pmi small{display:block;color:var(--mu);font-size:12px}.pmi em{margin-left:auto;font-style:normal;color:var(--ok)}.pmi .sds{width:11px;height:11px;margin:0}
 @media(max-width:1280px){.pst .ptx{display:none}.pst{padding:6px 8px}}
+
+/* ===== fits every screen: phone, tablet, laptop ===== */
+.app,.app.col{grid-template-columns:232px minmax(0,1fr)}.app.col{grid-template-columns:68px minmax(0,1fr)}
+/* top bar: the meeting reminder and the search box shrink, the buttons never leave the screen */
+.top .nmc{flex:0 1 auto;min-width:0}.top .nmc button{flex:none}.top #q{min-width:120px}
+.top .sp{min-width:0}
+.row>button{max-width:100%;white-space:normal}
+.card.k>button{flex:none;white-space:nowrap}
+/* tables: a picture stays next to its name, a task title keeps a readable width */
+.tw td>.av{vertical-align:middle}.tw td:has(>.av){white-space:nowrap}
+.tw td:has(>.tt){min-width:200px}
+.dpc .dpk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.su,.lhint{position:relative;z-index:2}.lright{padding-bottom:64px}
+@media(max-width:1280px){.top .nmc{max-width:240px}}
+@media(max-width:900px){
+.app,.app.col{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.side a{white-space:nowrap;flex:none}.brand{flex:none}
+.top #q{order:8;flex:1 1 220px;max-width:none}.top .nmc{order:9;flex:0 1 auto;max-width:100%}
+}
+@media(max-width:600px){.top #q{flex:1 0 100%}.top #newb{padding:8px 10px}}
+@media(max-width:480px){.top{gap:8px}#me{gap:6px}.c4{width:90px;height:90px}}
+/* round options sit beside their text; tabs keep their own full row on a phone */
+input[type=radio],input[type=checkbox]{width:auto;flex:none}
+label:has(>input[type=radio]){display:inline-flex!important;align-items:center;gap:7px;flex-wrap:nowrap}
+@media(max-width:600px){.row>.tabs{flex:1 0 100%!important}}

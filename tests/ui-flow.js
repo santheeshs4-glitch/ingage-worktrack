@@ -9,6 +9,7 @@ async function openAs(browser, u, p) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } }), page = await ctx.newPage();
   page.on('pageerror', e => errors.push(u + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|ERR_NAME|ERR_INTERNET|fonts/.test(m.text() + (m.location().url || ''))) errors.push(u + ' console: ' + m.text()) });
   await page.goto(base); await page.fill('#lu', u); await page.fill('#lp', p); await page.click('.sin'); await page.waitForSelector('#nav a');
+  const skip = page.locator('#pwf button:has-text("Skip for now")'); await skip.waitFor({ timeout: 3000 }).then(() => skip.click(), () => {}); // the "Set your own password" window
   return page;
 }
 const nav = (page, t) => page.click('#nav a:has-text("' + t + '")');
