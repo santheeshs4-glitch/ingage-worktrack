@@ -16,7 +16,7 @@ const nav = (page, t) => page.click('#nav a:has-text("' + t + '")');
 const shot = async (page, n) => { if (SHOTS) await page.waitForTimeout(900), await page.screenshot({ path: path.join(SHOTS, n + '.png') }) };
 const rows = page => page.$$eval('#v tbody tr.hv', r => r.length);
 (async () => {
-  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   const browser = await chromium.launch();
   try {
@@ -125,11 +125,11 @@ const rows = page => page.$$eval('#v tbody tr.hv', r => r.length);
     ok((await emp.evaluate(() => tk(D.T.filter(t => t.emp == uid && t.st !== 'Pending')[0].id).st)) === 'Accepted', 'resuming returns to its previous status (Accepted)');
 
     console.log('No script errors');
+    ok(errors.length === 0, 'no JavaScript errors in any session' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     console.log('Logout');
     await lead.evaluate(() => { window._ac = { state: 'suspended' }; audioHint(); logout(); }); await lead.waitForSelector('#lg', { state: 'visible' });
     ok(await lead.evaluate(() => !$('v').innerHTML && !$('nav').innerHTML && !$('me').innerHTML && !$('app').offsetHeight), 'nothing of the last page is left behind the sign-in page');
     ok(await lead.evaluate(() => !$('abn').offsetHeight && document.documentElement.scrollHeight <= innerHeight), 'the sign-in page has no sound message and no scroll bar');
-    ok(errors.length === 0, 'no JavaScript errors in any session' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   } catch (e) { bad++; console.log('ERROR', e.message.split('\n').slice(0, 6).join('\n')); if (errors.length) console.log(errors.slice(0, 5)) }
   await browser.close(); srv.kill(); console.log('\n' + pass + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
 })();

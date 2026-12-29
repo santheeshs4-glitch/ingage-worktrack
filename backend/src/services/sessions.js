@@ -13,10 +13,9 @@ function publicPw(u, a) {
   const k = a.salt + a.hash + u.u; if (!known.has(k)) { if (known.size > 500) known.clear(); known.set(k, [...KNOWN, String(u.u)].some(p => same(mkHash(p, a.salt), a.hash))); }
   return known.get(k);
 }
-/* Nobody may use the site with such a password: until they choose their own, the server accepts nothing else from them.
-   Any other given password may be kept for now ("Skip for now"); they are asked again at the next sign-in.
-   WT_ALLOW_DEFAULT_PW=1 turns this off (used by the automatic tests only); --demo has it off too. */
-const mustPw = u => { const a = state.DB.auth[u.id]; return !DEMO && process.env.WT_ALLOW_DEFAULT_PW !== '1' && !!(a && a.def) && publicPw(u, a); };
+/* Everyone with a given password is asked to choose their own at sign-in, and may press "Skip for now".
+   WT_MUST_CHANGE_PW=1 is the strict rule: with a password that everybody can know there is no skip, and the server accepts nothing else until it is changed. */
+const mustPw = u => { const a = state.DB.auth[u.id]; return !DEMO && process.env.WT_MUST_CHANGE_PW === '1' && !!(a && a.def) && publicPw(u, a); };
 function setPw(id, pw, def) { const salt = crypto.randomBytes(16).toString('hex'); state.DB.auth[id] = { salt, hash: mkHash(pw, salt), def: !!def }; }
 function newSession(id, remember) {
   const tok = crypto.randomBytes(32).toString('hex');
@@ -33,6 +32,6 @@ function endSessions(id, keep) { Object.keys(state.DB.sessions).forEach(k => { i
 const tries = new Map();
 function limited(k) { const t = tries.get(k); return t && t.n >= 8 && Date.now() - t.t < 6e5; }
 function fail(k) { const t = tries.get(k); if (!t || Date.now() - t.t > 6e5) tries.set(k, { n: 1, t: Date.now() }); else t.n++; }
-setInterval(() => { const n = Date.now(); Object.keys(state.DB.sessions).forEach(k => { if (state.DB.sessions[k].exp < n) delete state.DB.sessions[k]; }); tries.forEach((v, k) => { if (n - v.t > 6e5) tries.delete(k); }); }, 36e5).unref();
+setInterval(() => { if (!state.DB) return; const n = Date.now(); Object.keys(state.DB.sessions).forEach(k => { if (state.DB.sessions[k].exp < n) delete state.DB.sessions[k]; }); tries.forEach((v, k) => { if (n - v.t > 6e5) tries.delete(k); }); }, 36e5).unref();
 
 module.exports = { mustPw, setPw, newSession, userOf, sidOf, endSessions, tries, limited, fail };

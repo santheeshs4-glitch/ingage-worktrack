@@ -38,7 +38,7 @@ function makeClient(offset) {
 
 async function startServer(port, env) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'wtc-')); base = 'http://127.0.0.1:' + port;
-  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT: port, DATA_DIR: data }, env || {}), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', PORT: port, DATA_DIR: data }, env || {}), stdio: 'pipe' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await sleep(100) }
   return srv;
 }

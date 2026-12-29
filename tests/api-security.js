@@ -15,7 +15,7 @@ const up = (k, ...o) => ({ [k]: { up: o, del: [] } }), del = (k, id) => ({ [k]: 
 const day = n => new Date(Date.now() + 330 * 6e4 + n * 864e5).toISOString().slice(0, 10), clock = () => new Date(Date.now() + 330 * 6e4).toISOString().slice(11, 16);
 const stop = async s => { const d = new Promise(r => s.on('exit', r)); s.kill(); await d; };
 (async () => {
-  let srv = await start({ WT_ALLOW_DEFAULT_PW: '1' });
+  let srv = await start({});
   try {
     const a = await login('abinesh', 'emp123'), m = await login('madhan', 'emp123'), lead = await login('abishek', 'lead123'), other = await login('bhargavi', 'lead123'), boss = await login('babu', 'manager123'), adm = await login('admin', 'admin123'), hr = await login('hr', 'hr123'), ceo = await login('ceo', 'ceo123');
     let r, l; const getL = (r, id) => r.state.L.find(x => x.id === id), Y = +day(0).slice(0, 4) + 2;
@@ -87,7 +87,15 @@ const stop = async s => { const d = new Promise(r => s.on('exit', r)); s.kill();
     await adm.sync(up('E', { ...r.state.E.find(e => e.id === m.id), _pw: 'Temp2027' })); ok((await m.sync({})).code === 401, 'a reset by Admin signs the person out');
   } finally { await stop(srv); }
 
-  console.log('A given password must be changed first'); srv = await start({ WT_ALLOW_DEFAULT_PW: '' });
+  console.log('Skip for now'); srv = await start({ WT_MUST_CHANGE_PW: '' });
+  try {
+    const all = [['admin', 'admin123'], ['ceo', 'ceo123'], ['hr', 'hr123'], ['babu', 'manager123'], ['abishek', 'lead123'], ['pooja', 'emp123']], g = []; for (const x of all) g.push(await login(...x));
+    ok(g.every(x => x.def === true && x.must === false), 'every role is asked for an own password and may skip');
+    const p = g[5], r = await p.sync({ A: { up: [{ d: day(0), e: p.id, r: { s: 'P', in: clock() } }] } }); ok(!r.msgs.length && r.state.A[day(0)][p.id].in, 'after skipping the site can be used');
+    ok((await login('pooja', 'emp123')).def === true, 'and it is asked again at the next sign-in');
+  } finally { await stop(srv); }
+
+  console.log('Strict rule: a well-known password must be changed first'); srv = await start({ WT_MUST_CHANGE_PW: '1' });
   try {
     const p = await login('pooja', 'emp123'); ok(p.must === true, 'sign-in says a new password is required');
     let r = await p.sync({ A: { up: [{ d: day(0), e: p.id, r: { s: 'P', in: clock() } }] } }); ok(r.msgs.length && !(r.state.A[day(0)] || {})[p.id], 'nothing can be saved before that');

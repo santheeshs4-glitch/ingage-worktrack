@@ -5,7 +5,7 @@ const URI = process.env.TEST_DATABASE_URL; if (!URI) { console.log('0 passed, 0 
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), { isDeepStrictEqual } = require('util'), { Client } = require('pg');
 const ROOT = path.join(__dirname, '..'), PORT = +process.argv[2] || 3230, DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'wtpg-')), SCHEMA = 'wt_test_' + path.basename(DATA).replace(/\W/g, '_').toLowerCase();
 let pass = 0, bad = 0; const ok = (c, m) => { if (c) pass++; else { bad++; console.log('FAIL', m); } }, sleep = n => new Promise(r => setTimeout(r, n));
-const env = x => Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', DATA_DIR: DATA, BACKUP_DIR: path.join(DATA, 'bk') }, x);
+const env = x => Object.assign({}, process.env, { WT_TEST: '1', DATA_DIR: DATA, BACKUP_DIR: path.join(DATA, 'bk') }, x);
 async function up(port) { const s = spawn('node', [path.join(ROOT, 'backend', 'server.js')], { env: env({ PORT: port }), stdio: 'pipe' }); let out = ''; s.stdout.on('data', d => out += d); s.stderr.on('data', d => out += d);
   for (let i = 0; i < 150; i++) { try { const r = await fetch(`http://127.0.0.1:${port}/api/health`); if (r.ok) { s.kind = (await r.json()).storage; break; } } catch (e) {} await sleep(100); } s.log = () => out; return s; }
 const down = s => new Promise(r => { s.on('exit', r); s.kill(); });

@@ -7,7 +7,7 @@ async function login(u, p) {
   return { id: j.id, call: async patch => (await fetch(base + '/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt', cookie: ck }, body: JSON.stringify({ patch: patch || {} }) })).json() };
 }
 (async () => {
-  const srv = spawn('node', [path.join(__dirname, '..', 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(__dirname, '..', 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 150; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   try {
     const mgr = await login('babu', 'manager123'), a = await login('abinesh', 'emp123'), b = await login('madhan', 'emp123'), c = await login('pooja', 'emp123'), adm = await login('admin', 'admin123');

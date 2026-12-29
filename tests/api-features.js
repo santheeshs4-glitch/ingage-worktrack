@@ -7,7 +7,7 @@ async function login(u, p) {
   return { id: j.id, call: async patch => (await fetch(base + '/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'wt', cookie: ck }, body: JSON.stringify({ patch: patch || {} }) })).json() };
 }
 (async () => {
-  const srv = spawn('node', [path.join(process.env.APP_DIR || path.join(__dirname, '..'), 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', WT_ALLOW_DEFAULT_PW: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
+  const srv = spawn('node', [path.join(process.env.APP_DIR || path.join(__dirname, '..'), 'backend', 'server.js')], { env: Object.assign({}, process.env, { WT_TEST: '1', PORT, DATA_DIR: DATA }), stdio: 'pipe' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break } catch (e) {} await new Promise(r => setTimeout(r, 100)); } /* wait until the server answers (first start hashes 17 passwords) */
   try {
     const emp = await login('abinesh', 'emp123'), mgr = await login('babu', 'manager123'), adm = await login('admin', 'admin123'), lead = await login('abishek', 'lead123'), hr = await login('hr', 'hr123'), o = await login('madhan', 'emp123');
