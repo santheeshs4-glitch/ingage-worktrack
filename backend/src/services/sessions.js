@@ -4,11 +4,19 @@ const crypto = require('crypto');
 const { DEMO } = require('../config');
 const { save } = require('../data/persist');
 const { state, emp } = require('../data/state');
-const { mkHash, sha } = require('../lib/util');
+const { mkHash, sha, same } = require('../lib/util');
+const { KNOWN_PW } = require('../lib/constants');
 
-/* Nobody may use the site with a password that was given to them: until they choose their own, the server accepts nothing else from them.
+/* A given password that everybody can know: one of the well-known starting passwords, or the username itself. Slow to work out, so each answer is kept. */
+const known = new Map(), KNOWN = [...new Set(KNOWN_PW)];
+function publicPw(u, a) {
+  const k = a.salt + a.hash + u.u; if (!known.has(k)) { if (known.size > 500) known.clear(); known.set(k, [...KNOWN, String(u.u)].some(p => same(mkHash(p, a.salt), a.hash))); }
+  return known.get(k);
+}
+/* Nobody may use the site with such a password: until they choose their own, the server accepts nothing else from them.
+   Any other given password may be kept for now ("Skip for now"); they are asked again at the next sign-in.
    WT_ALLOW_DEFAULT_PW=1 turns this off (used by the automatic tests only); --demo has it off too. */
-const mustPw = u => !DEMO && process.env.WT_ALLOW_DEFAULT_PW !== '1' && !!(state.DB.auth[u.id] || {}).def;
+const mustPw = u => { const a = state.DB.auth[u.id]; return !DEMO && process.env.WT_ALLOW_DEFAULT_PW !== '1' && !!(a && a.def) && publicPw(u, a); };
 function setPw(id, pw, def) { const salt = crypto.randomBytes(16).toString('hex'); state.DB.auth[id] = { salt, hash: mkHash(pw, salt), def: !!def }; }
 function newSession(id, remember) {
   const tok = crypto.randomBytes(32).toString('hex');

@@ -95,6 +95,11 @@ const stop = async s => { const d = new Promise(r => s.on('exit', r)); s.kill();
     r = await p.sync(up('E', { id: p.id, _pw: 'Blue-kite-7', _cur: 'emp123' })); ok(!r.msgs.length, 'own password accepted');
     r = await p.sync({ A: { up: [{ d: day(0), e: p.id, r: { s: 'P', in: clock() } }] } }); ok(r.state.A[day(0)][p.id].in, 'then everything works');
     ok((await login('pooja', 'Blue-kite-7')).must === false, 'and it is not asked again');
+    const adm = await login('admin', 'admin123'); ok(adm.must === true, 'Admin must change the default password too'); await adm.sync(up('E', { id: adm.id, _pw: 'Green-lamp-4', _cur: 'admin123' }));
+    const boss = await login('admin', 'Green-lamp-4'), give = async pw => { const s = await boss.sync({}), e = s.state.E.find(x => x.id === p.id); await boss.sync(up('E', { ...e, _pw: pw })); return login('pooja', pw); };
+    let g = await give('Work-7h3kq'); ok(g.def === true && g.must === false, 'with a given password that is not public, Skip for now is offered');
+    r = await g.sync({ N: { up: [], del: [] } }); ok(r.code === 200 && !r.msgs.length, 'and the site can be used');
+    g = await give('emp123'); ok(g.must === true, 'a well-known password given again must be changed');
   } finally { await stop(srv); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
