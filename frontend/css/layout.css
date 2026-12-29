@@ -33,7 +33,7 @@ th{white-space:nowrap}.pcell{display:flex;align-items:center;gap:10px;min-width:
 .tw td>.av{vertical-align:middle}.tw td:has(>.av){white-space:nowrap}
 .tw td:has(>.tt){min-width:200px}
 .dpc .dpk{grid-template-columns:repeat(4,minmax(0,1fr))}
-.su,.lhint{position:relative;z-index:2}.lright{padding-bottom:64px}
+.su,.lhint{position:relative;z-index:2}.lright{padding-bottom:64px}@media(max-width:760px){.lright{padding-bottom:34px}#lg{padding:12px}}
 @media(max-width:1280px){.top .nmc{max-width:240px}}
 @media(max-width:900px){
 .app,.app.col{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}

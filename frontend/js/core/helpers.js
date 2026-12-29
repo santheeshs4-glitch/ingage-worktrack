@@ -83,7 +83,9 @@ function tabs(list,cur2,fn){return '<div class="tabs">'+list.map(function(x){ret
 /* phones and tablets: the menu is one row that scrolls sideways, so bring the open page into view (only when the page changes) */
 var navAt="";
 function navShow(){var s=document.querySelector(".side"),a=document.querySelector("#nav a.on");if(!s||!a||navAt===page)return;navAt=page;if(s.scrollWidth>s.clientWidth)s.scrollLeft+=a.getBoundingClientRect().left-s.getBoundingClientRect().left-(s.clientWidth-a.offsetWidth)/2}
-function render(){var ok=uid&&emp(uid).id&&emp(uid).status==="Active";if(!ok)uid=0;$("lg").style.display=ok?"none":"grid";$("brand").innerHTML=logo(true);$("lbrand").innerHTML=logo(false);if(!ok){hint();return}
+/* signed out: nothing of the last person's page stays behind the sign-in page */
+function clearPage(){["v","nav","me","md","nmc"].forEach(function(i){var x=$(i);if(x)x.innerHTML=""});var n=$("nmc");if(n)n.style.display="none";navAt="";audioHint()}
+function render(){var ok=uid&&emp(uid).id&&emp(uid).status==="Active";if(!ok)uid=0;$("lg").style.display=ok?"none":"grid";$("app").style.display=ok?"":"none";$("brand").innerHTML=logo(true);$("lbrand").innerHTML=logo(false);if(!ok){clearPage();hint();return}
 if(!navFor().some(function(n){return n[0]===page}))page=navFor()[0][0];
 $("nav").innerHTML=navFor().map(function(n){return '<a class="'+(n[0]===page?'on':'')+'" onclick="go(\''+n[0]+'\')"><i>'+navIc(n)+'</i><span>'+n[1]+'</span>'+(n[0]==="chat"&&unreadC()?'<em class="nb">'+unreadC()+'</em>':'')+'</a>'}).join("");
 navShow();
